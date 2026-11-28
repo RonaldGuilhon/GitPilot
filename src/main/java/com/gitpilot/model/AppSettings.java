@@ -1,0 +1,71 @@
+package com.gitpilot.model;
+
+/**
+ * Preferencias da aplicacao.
+ */
+public class AppSettings {
+
+    private String gitUserName = "";
+    private String gitUserEmail = "";
+    private String defaultProjectsDir = "";
+    private String theme = "dark";
+    private String gitExecutable = "git";
+    private boolean confirmDestructive = true;
+    private int historyPageSize = 200;
+
+    public String getGitUserName() {
+        return gitUserName;
+    }
+
+    public void setGitUserName(String gitUserName) {
+        this.gitUserName = gitUserName;
+    }
+
+    public String getGitUserEmail() {
+        return gitUserEmail;
+    }
+
+    public void setGitUserEmail(String gitUserEmail) {
+        this.gitUserEmail = gitUserEmail;
+    }
+
+    public String getDefaultProjectsDir() {
+        return defaultProjectsDir;
+    }
+
+    public void setDefaultProjectsDir(String defaultProjectsDir) {
+        this.defaultProjectsDir = defaultProjectsDir;
+    }
+
+    public String getTheme() {
+        return theme;
+    }
+
+    public void setTheme(String theme) {
+        this.theme = theme;
+    }
+
+    public String getGitExecutable() {
+        return gitExecutable;
+    }
+
+    public void setGitExecutable(String gitExecutable) {
+        this.gitExecutable = gitExecutable;
+    }
+
+    public boolean isConfirmDestructive() {
+        return confirmDestructive;
+    }
+
+    public void setConfirmDestructive(boolean confirmDestructive) {
+        this.confirmDestructive = confirmDestructive;
+    }
+
+    public int getHistoryPageSize() {
+        return historyPageSize;
+    }
+
+    public void setHistoryPageSize(int historyPageSize) {
+        this.historyPageSize = historyPageSize;
+    }
+}

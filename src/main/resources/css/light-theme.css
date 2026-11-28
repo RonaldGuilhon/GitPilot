@@ -1,0 +1,49 @@
+/*
+ * GitPilot - tema claro
+ * Redefine a mesma paleta de "looked-up colors" usada pelo tema escuro.
+ */
+
+.root {
+    -gp-bg: #f5f6f8;
+    -gp-bg-alt: #eceef1;
+    -gp-panel: #ffffff;
+    -gp-panel-alt: #e4e7eb;
+    -gp-border: #cfd4da;
+    -gp-text: #1f2328;
+    -gp-text-dim: #5c6670;
+    -gp-accent: #2d6cdf;
+    -gp-accent-dim: #b9cdf5;
+    -gp-danger: #c62828;
+    -gp-success: #2e7d32;
+    -gp-warning: #b26a00;
+    -gp-info: #1565c0;
+
+    -gp-diff-add-text: #1a7f37;
+    -gp-diff-del-text: #b3261e;
+    -gp-diff-hunk: #0550ae;
+    -gp-diff-meta: #6e7781;
+    -gp-diff-file: #8250df;
+
+    -fx-base: -gp-bg;
+    -fx-background: -gp-bg;
+    -fx-control-inner-background: -gp-panel;
+    -fx-control-inner-background-alt: derive(-gp-panel, -3%);
+    -fx-text-background-color: -gp-text;
+    -fx-text-fill: -gp-text;
+    -fx-accent: -gp-accent;
+    -fx-focus-color: -gp-accent;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: -gp-accent-dim;
+    -fx-selection-bar-non-focused: -gp-border;
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 12.5px;
+}
+
+.list-cell:filled:selected,
+.table-row-cell:selected {
+    -fx-text-fill: #ffffff;
+}
+
+.brand {
+    -fx-text-fill: -gp-accent;
+}

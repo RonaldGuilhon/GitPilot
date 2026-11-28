@@ -1,0 +1,410 @@
+/*
+ * GitPilot - tema escuro
+ * Paleta definida como "looked-up colors" no .root, permitindo que o tema
+ * claro apenas redefina os mesmos nomes.
+ */
+
+.root {
+    -gp-bg: #1b1c1f;
+    -gp-bg-alt: #212327;
+    -gp-panel: #26282d;
+    -gp-panel-alt: #2d3036;
+    -gp-border: #3a3d44;
+    -gp-text: #e8eaed;
+    -gp-text-dim: #9aa0a6;
+    -gp-accent: #4c8bf5;
+    -gp-accent-dim: #2f5ea8;
+    -gp-danger: #f2545b;
+    -gp-success: #4caf50;
+    -gp-warning: #e0a030;
+    -gp-info: #8ab4f8;
+
+    -gp-diff-add-text: #7ee787;
+    -gp-diff-add-bg: #1d2e1f;
+    -gp-diff-del-text: #ff8a80;
+    -gp-diff-del-bg: #331b1b;
+    -gp-diff-hunk: #79c0ff;
+    -gp-diff-meta: #8b949e;
+    -gp-diff-file: #d2a8ff;
+
+    /* Sobrescreve a base do Modena para o modo escuro */
+    -fx-base: -gp-bg;
+    -fx-background: -gp-bg-alt;
+    -fx-control-inner-background: -gp-panel;
+    -fx-control-inner-background-alt: derive(-gp-panel, 4%);
+    -fx-text-background-color: -gp-text;
+    -fx-text-fill: -gp-text;
+    -fx-accent: -gp-accent;
+    -fx-focus-color: -gp-accent;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: -gp-accent-dim;
+    -fx-selection-bar-non-focused: -gp-border;
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 12.5px;
+}
+
+.main-root {
+    -fx-background-color: -gp-bg;
+}
+
+/* ---------------- Menu lateral ---------------- */
+
+.sidebar {
+    -fx-background-color: -gp-bg-alt;
+    -fx-border-color: transparent -gp-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+.brand {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -gp-accent;
+}
+
+.brand-sub {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 10.5px;
+}
+
+.sidebar-section {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 0 2 2;
+}
+
+.sidebar-action {
+    -fx-background-color: -gp-panel;
+    -fx-text-fill: -gp-text;
+    -fx-border-color: -gp-border;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+    -fx-padding: 8 10 8 10;
+}
+
+.sidebar-action:hover {
+    -fx-background-color: -gp-panel-alt;
+}
+
+.repo-cell-name {
+    -fx-text-fill: -gp-text;
+    -fx-font-weight: bold;
+}
+
+.repo-cell-path {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 10.5px;
+}
+
+.list-view {
+    -fx-background-color: -gp-panel;
+    -fx-border-color: -gp-border;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -gp-text;
+    -fx-padding: 5 8 5 8;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: -gp-accent-dim;
+    -fx-text-fill: #ffffff;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: -gp-panel-alt;
+}
+
+/* ---------------- Painel superior ---------------- */
+
+.repo-header {
+    -fx-background-color: -gp-bg-alt;
+    -fx-border-color: transparent transparent -gp-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.repo-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -gp-text;
+}
+
+.repo-path {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 11px;
+}
+
+.sync-label {
+    -fx-text-fill: -gp-info;
+    -fx-font-size: 11.5px;
+}
+
+/* ---------------- Botoes ---------------- */
+
+.button {
+    -fx-background-color: -gp-panel;
+    -fx-text-fill: -gp-text;
+    -fx-border-color: -gp-border;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+    -fx-padding: 6 12 6 12;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: -gp-panel-alt;
+}
+
+.button:disabled {
+    -fx-opacity: 0.5;
+}
+
+.primary-button {
+    -fx-background-color: -gp-accent;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: -gp-accent;
+}
+
+.primary-button:hover {
+    -fx-background-color: derive(-gp-accent, -12%);
+}
+
+.danger-button {
+    -fx-border-color: -gp-danger;
+    -fx-text-fill: -gp-danger;
+}
+
+.danger-button:hover {
+    -fx-background-color: -gp-danger;
+    -fx-text-fill: #ffffff;
+}
+
+/* ---------------- Abas ---------------- */
+
+.tab-pane {
+    -fx-background-color: -gp-bg;
+}
+
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: -gp-bg-alt;
+}
+
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 6 14 6 14;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: -gp-text-dim;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: -gp-bg;
+    -fx-border-color: -gp-accent transparent transparent transparent;
+    -fx-border-width: 2 0 0 0;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: -gp-text;
+    -fx-font-weight: bold;
+}
+
+/* ---------------- Tabelas ---------------- */
+
+.table-view {
+    -fx-background-color: -gp-panel;
+    -fx-border-color: -gp-border;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: -gp-bg-alt;
+}
+
+.table-view .column-header {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent -gp-border -gp-border transparent;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-weight: bold;
+}
+
+.table-row-cell {
+    -fx-background-color: -gp-panel;
+    -fx-text-fill: -gp-text;
+    -fx-cell-size: 26px;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: derive(-gp-panel, 3%);
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -gp-accent-dim;
+    -fx-text-fill: #ffffff;
+}
+
+/* ---------------- Diff ---------------- */
+
+.diff-view {
+    -fx-background-color: -gp-panel;
+    -fx-border-color: -gp-border;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+}
+
+.diff-content {
+    -fx-background-color: -gp-panel;
+    -fx-padding: 8;
+}
+
+.diff-line {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 12px;
+}
+
+.diff-add {
+    -fx-fill: -gp-diff-add-text;
+}
+
+.diff-del {
+    -fx-fill: -gp-diff-del-text;
+}
+
+.diff-hunk {
+    -fx-fill: -gp-diff-hunk;
+}
+
+.diff-meta {
+    -fx-fill: -gp-diff-meta;
+}
+
+.diff-file {
+    -fx-fill: -gp-diff-file;
+}
+
+.diff-ctx {
+    -fx-fill: -gp-text;
+}
+
+/* ---------------- Diversos ---------------- */
+
+.panel-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -gp-text;
+}
+
+.section-label {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.summary-label {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 11.5px;
+}
+
+.conflict-label {
+    -fx-text-fill: -gp-danger;
+    -fx-font-weight: bold;
+    -fx-font-size: 11.5px;
+}
+
+.hint-label {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 11px;
+}
+
+.mono-label {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -gp-text;
+}
+
+.stat-card {
+    -fx-background-color: -gp-panel;
+    -fx-border-color: -gp-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 14;
+}
+
+.card-value {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -gp-accent;
+}
+
+.card-caption {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 11px;
+}
+
+.dashboard-list {
+    -fx-background-color: -gp-panel;
+}
+
+.message-area {
+    -fx-font-family: "Segoe UI", sans-serif;
+}
+
+.text-area, .text-field, .combo-box {
+    -fx-background-color: -gp-panel;
+    -fx-text-fill: -gp-text;
+    -fx-border-color: -gp-border;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+}
+
+.text-area .content {
+    -fx-background-color: -gp-panel;
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: -gp-text;
+    -fx-background-color: -gp-panel;
+}
+
+.separator .line {
+    -fx-border-color: -gp-border;
+}
+
+.split-pane {
+    -fx-background-color: -gp-bg;
+    -fx-padding: 0;
+}
+
+.split-pane > .split-pane-divider {
+    -fx-background-color: -gp-border;
+    -fx-padding: 0 1 0 1;
+}
+
+.scroll-pane {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: -gp-panel;
+}
+
+.dialog-pane {
+    -fx-background-color: -gp-bg-alt;
+}
+
+.dialog-pane .label {
+    -fx-text-fill: -gp-text;
+}
+
+.progress-indicator {
+    -fx-progress-color: -gp-accent;
+}
+
+.check-box {
+    -fx-text-fill: -gp-text;
+}
