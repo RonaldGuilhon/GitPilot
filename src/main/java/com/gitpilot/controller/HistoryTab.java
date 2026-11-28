@@ -6,6 +6,7 @@ import com.gitpilot.model.DiffEntry;
 import com.gitpilot.service.AppContext;
 import com.gitpilot.service.WorkspaceService;
 import com.gitpilot.util.Async;
+import com.gitpilot.util.CommitGraph;
 import com.gitpilot.util.UiUtils;
 import com.gitpilot.view.DiffView;
 
@@ -14,6 +15,8 @@ import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -33,6 +36,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -55,6 +59,7 @@ public class HistoryTab {
     private final Label authorLabel = new Label();
     private final Label dateLabel = new Label();
     private final Label branchDetailLabel = new Label();
+    private CommitGraph graph = CommitGraph.build(Collections.<CommitInfo>emptyList());
 
     public HistoryTab(AppContext context, WorkspaceService workspace) {
         this.context = context;
@@ -64,6 +69,23 @@ public class HistoryTab {
         table.setItems(filtered);
         table.setPlaceholder(new Label("Nenhum commit encontrado."));
         table.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
+        table.setFixedCellSize(30);
+
+        workspace.commits().addListener((javafx.collections.ListChangeListener<CommitInfo>) c -> {
+            graph = CommitGraph.build(workspace.commits());
+            table.refresh();
+        });
+
+        TableColumn<CommitInfo, String> graphCol = new TableColumn<>();
+        Label graphHeader = new Label("Grafo");
+        UiUtils.setTooltip(graphHeader,
+                "Grafo de commits: cada cor representa uma linha de desenvolvimento. "
+                        + "Os pontos são commits e as linhas mostram o pai de cada um.");
+        graphCol.setGraphic(graphHeader);
+        graphCol.setCellFactory(column -> new GraphCell());
+        graphCol.setPrefWidth(110);
+        graphCol.setMinWidth(70);
+        graphCol.setSortable(false);
 
         TableColumn<CommitInfo, String> hashCol = new TableColumn<>("Hash");
         hashCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getShortHash()));
@@ -97,6 +119,7 @@ public class HistoryTab {
         branchCol.setCellFactory(column -> new BranchCell());
         branchCol.setPrefWidth(190);
 
+        table.getColumns().add(graphCol);
         table.getColumns().add(hashCol);
         table.getColumns().add(typeCol);
         table.getColumns().add(subjectCol);
@@ -319,6 +342,59 @@ public class HistoryTab {
     private File dir() {
         return workspace.getCurrentRepository() == null ? null
                 : workspace.getCurrentRepository().getDirectory();
+    }
+
+    /** Coluna com o grafo de commits desenhado em um canvas por linha. */
+    private final class GraphCell extends TableCell<CommitInfo, String> {
+        private final Canvas canvas = new Canvas(110, 30);
+
+        private GraphCell() {
+            setGraphic(canvas);
+        }
+
+        @Override
+        protected void updateItem(String value, boolean empty) {
+            super.updateItem(value, empty);
+            GraphicsContext gc = canvas.getGraphicsContext2D();
+            gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+            CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
+            if (empty || commit == null) {
+                setTooltip(null);
+                return;
+            }
+
+            int lane = graph.lane(commit.getHash());
+            double x = 14 + lane * 16;
+            double cy = canvas.getHeight() / 2;
+            javafx.scene.paint.Color color = graph.color(lane);
+
+            gc.setLineWidth(2);
+            if (graph.hasChild(commit.getHash())) {
+                gc.setStroke(color);
+                gc.strokeLine(x, 0, x, cy);
+            }
+            for (Integer parentLane : graph.parentLanes(commit.getHash())) {
+                double px = 14 + parentLane * 16;
+                gc.setStroke(graph.color(parentLane));
+                if (Math.abs(px - x) < 1) {
+                    gc.strokeLine(x, cy, px, canvas.getHeight());
+                } else {
+                    double elbow = cy + 7;
+                    gc.strokeLine(x, cy, x, elbow);
+                    gc.strokeLine(x, elbow, px, elbow);
+                    gc.strokeLine(px, elbow, px, canvas.getHeight());
+                }
+            }
+
+            gc.setFill(color);
+            gc.fillOval(x - 5, cy - 5, 10, 10);
+            gc.setStroke(javafx.scene.paint.Color.web("#8a9099"));
+            gc.setLineWidth(1);
+            gc.strokeOval(x - 5, cy - 5, 10, 10);
+
+            UiUtils.setTooltip(this, "Grafo do histórico — linha " + (lane + 1)
+                    + (commit.isMerge() ? " (merge)" : "") + ".");
+        }
     }
 
     /** Hash com copiar para a área de transferência ao clicar. */

@@ -27,7 +27,7 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 | --- | --- |
 | **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir a pasta, atualizar |
 | **Alterações** | Marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
-| **Histórico** | Ver hash, tipo, mensagem, autor, data relativa e branch; filtrar, comparar commits e ver diff |
+| **Histórico** | Grafo de commits colorido, hash, tipo, mensagem, autor, data relativa e branch; filtrar, comparar commits e ver diff |
 | **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito |
 | **Tags** | Criar tags anotadas ou leves, fazer checkout, excluir |
 | **Remotes** | Adicionar, editar URL e remover |
@@ -59,6 +59,8 @@ Dica: ao abrir a aba **Alterações**, o campo de mensagem de commit já recebe 
 
 A aba **Histórico** mostra, para cada commit:
 
+- **Grafo** colorido: cada cor é uma linha de desenvolvimento, os pontos são commits e as
+  linhas ligam cada commit ao seu pai (inclusive merges).
 - **Hash** abreviado (clique para copiar o hash completo).
 - **Tipo** extraído do prefixo da mensagem (`feat`, `fix`, `refactor`, ...), com cor.
 - **Mensagem** (descrição sem o prefixo; o texto completo aparece no tooltip e no painel lateral).
