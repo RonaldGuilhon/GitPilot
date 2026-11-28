@@ -1,6 +1,7 @@
 package com.gitpilot.controller;
 
 import com.gitpilot.model.BranchInfo;
+import com.gitpilot.model.BranchType;
 import com.gitpilot.model.RepositoryInfo;
 import com.gitpilot.model.RepositoryStatus;
 import com.gitpilot.service.AppContext;
@@ -525,7 +526,7 @@ public class MainController {
         pathLabel.getStyleClass().add("repo-path");
         syncLabel.getStyleClass().add("sync-label");
 
-        branchCombo.setPrefWidth(240);
+        branchCombo.setPrefWidth(310);
         branchCombo.setDisable(true);
         branchCombo.setCellFactory(lv -> new BranchCell());
         branchCombo.setButtonCell(new BranchCell());
@@ -891,15 +892,23 @@ public class MainController {
             super.updateItem(item, empty);
             if (empty || item == null) {
                 setText(null);
+                setStyle("");
+                setTooltip(null);
                 return;
             }
+            BranchType type = BranchType.fromName(item.getName());
             String label = item.getName();
+            if (type.isIdentified()) {
+                label = label + "  [" + type.getLabel() + "]";
+            }
             if (item.isCurrent()) {
                 label = label + "  (atual)";
             } else if (item.isRemote()) {
                 label = label + "  (remota)";
             }
             setText(label);
+            setStyle(type.isIdentified() ? "-fx-text-fill: " + type.getColor() + ";" : "");
+            setTooltip(new javafx.scene.control.Tooltip(type.getDescription()));
         }
     }
 }

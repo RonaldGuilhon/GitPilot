@@ -54,6 +54,36 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 
 Dica: ao abrir a aba **Alterações**, o campo de mensagem de commit já recebe o foco.
 
+## Convenção de branches
+
+O botão **Nova branch guiada** (aba Branches) monta o nome automaticamente a partir de:
+
+```
+tipo/numero-chamado-descricao
+```
+
+Exemplos: `feature/123-controle-bios`, `bugfix/456-filtro-fpy`, `hotfix/789-erro-login`.
+A descrição é normalizada (sem acentos, espaços viram hífens) e você pode ver o nome final antes de criar.
+
+| Categoria | Finalidade | Tipo |
+| --- | --- | --- |
+| `main` | Código estável de produção | permanente |
+| `develop` | Integração de novas funcionalidades | permanente |
+| `feature/` | Nova funcionalidade | temporária |
+| `bugfix/` | Correção de defeito | temporária |
+| `hotfix/` | Correção urgente em produção | temporária |
+| `release/` | Preparação de versão | temporária |
+| `support/` | Manutenção de versão antiga | temporária |
+| `refactor/` | Refatoração de código | temporária |
+| `test/` | Testes | temporária |
+| `docs/` | Documentação | temporária |
+| `chore/` | Manutenção e tarefas técnicas | temporária |
+| `perf/` | Melhoria de desempenho | temporária |
+
+O GitPilot identifica o tipo pelo prefixo e destaca a categoria com cor na tabela de branches,
+no seletor do cabeçalho e na legenda da aba Branches. Branches remotas como `origin/feature/123-x`
+também são reconhecidas. `main` e `develop` são permanentes; as demais normalmente são temporárias.
+
 ## Configurações
 
 Em **Configurações** você ajusta nome/e-mail do Git, diretório padrão dos projetos,

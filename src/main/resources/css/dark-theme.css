@@ -157,6 +157,23 @@
     -fx-font-weight: bold;
 }
 
+.branch-preview {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -gp-accent;
+}
+
+.branch-type-chip {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-color: -gp-panel;
+    -fx-border-color: -gp-border;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 2 8 2 8;
+}
+
 /* ---------------- Painel superior ---------------- */
 
 .repo-header {

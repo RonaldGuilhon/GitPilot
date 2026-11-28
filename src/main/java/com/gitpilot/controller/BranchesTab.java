@@ -1,9 +1,11 @@
 package com.gitpilot.controller;
 
 import com.gitpilot.model.BranchInfo;
+import com.gitpilot.model.BranchType;
 import com.gitpilot.service.AppContext;
 import com.gitpilot.service.WorkspaceService;
 import com.gitpilot.util.UiUtils;
+import com.gitpilot.view.BranchDialog;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Insets;
@@ -11,10 +13,14 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 
 import java.io.File;
 import java.util.Optional;
@@ -42,9 +48,15 @@ public class BranchesTab {
         nameCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getName()));
         nameCol.setPrefWidth(260);
 
+        TableColumn<BranchInfo, String> categoryCol = new TableColumn<>("Categoria");
+        categoryCol.setCellValueFactory(d -> new SimpleStringProperty(
+                BranchType.fromName(d.getValue().getName()).getLabel()));
+        categoryCol.setCellFactory(column -> new CategoryCell());
+        categoryCol.setPrefWidth(230);
+
         TableColumn<BranchInfo, String> typeCol = new TableColumn<>("Tipo");
         typeCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getTypeLabel()));
-        typeCol.setPrefWidth(90);
+        typeCol.setPrefWidth(80);
 
         TableColumn<BranchInfo, String> currentCol = new TableColumn<>("Atual");
         currentCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().isCurrent() ? "*" : ""));
@@ -59,14 +71,15 @@ public class BranchesTab {
         syncCol.setPrefWidth(140);
 
         table.getColumns().add(nameCol);
+        table.getColumns().add(categoryCol);
         table.getColumns().add(typeCol);
         table.getColumns().add(currentCol);
         table.getColumns().add(upstreamCol);
         table.getColumns().add(syncCol);
 
-        Button newBranch = new Button("Nova branch");
+        Button newBranch = new Button("Nova branch guiada");
         UiUtils.tooltip(newBranch,
-                "Cria uma branch local e pergunta se deseja alternar para ela imediatamente.");
+                "Escolha o tipo, informe o chamado e a descrição; o nome tipo/numero-descricao é montado automaticamente.");
         newBranch.setOnAction(e -> createBranch());
         Button checkout = new Button("Alternar");
         UiUtils.tooltip(checkout,
@@ -99,6 +112,7 @@ public class BranchesTab {
 
         root.setTop(toolbar);
         root.setCenter(table);
+        root.setBottom(buildLegend());
         root.getStyleClass().add("branches-pane");
 
         workspace.statusProperty().addListener((obs, old, value) -> updateConflictState());
@@ -123,6 +137,27 @@ public class BranchesTab {
         }
         workspace.runOperation("Abortar merge",
                 () -> context.getGitService().mergeAbort(dir));
+    }
+
+    /** Legenda colorida dos tipos reconhecidos pelo GitPilot. */
+    private Node buildLegend() {
+        Label caption = new Label("Categorias reconhecidas (main e develop são permanentes):");
+        caption.getStyleClass().add("hint-label");
+
+        FlowPane chips = new FlowPane(8, 6);
+        chips.setPadding(new Insets(4, 12, 8, 12));
+        for (BranchType type : BranchType.values()) {
+            if (!type.isIdentified()) {
+                continue;
+            }
+            Label chip = new Label(type.getPrefix() + "  ·  " + type.getLabel());
+            chip.getStyleClass().add("branch-type-chip");
+            chip.setStyle("-fx-text-fill: " + type.getColor() + ";");
+            chip.setTooltip(new Tooltip(type.getDescription()
+                    + (type.isPermanent() ? " (permanente)" : " (temporária)")));
+            chips.getChildren().add(chip);
+        }
+        return new VBox(caption, chips);
     }
 
     public Node getContent() {
@@ -151,13 +186,13 @@ public class BranchesTab {
         if (dir == null) {
             return;
         }
-        Optional<String> name = UiUtils.prompt("Nova branch", "Nome da nova branch:", "");
-        if (!name.isPresent() || name.get().trim().isEmpty()) {
+        javafx.stage.Window owner = root.getScene() == null ? null : root.getScene().getWindow();
+        Optional<BranchDialog.Result> result = BranchDialog.show(owner);
+        if (!result.isPresent()) {
             return;
         }
-        String branchName = name.get().trim();
-        boolean checkout = UiUtils.confirm("Nova branch",
-                "Fazer checkout da branch '" + branchName + "' após criar?");
+        String branchName = result.get().getName();
+        boolean checkout = result.get().isCheckout();
         workspace.runOperation("Criação de branch",
                 () -> context.getGitService().createBranch(dir, branchName, checkout, null));
     }
@@ -250,6 +285,26 @@ public class BranchesTab {
         }
         workspace.runOperation("Exclusão de branch",
                 () -> context.getGitService().deleteBranch(dir, selected.getName(), false));
+    }
+
+    /** Célula que identifica visualmente a categoria da branch. */
+    private static final class CategoryCell extends TableCell<BranchInfo, String> {
+        @Override
+        protected void updateItem(String value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null || getTableRow() == null || getTableRow().getItem() == null) {
+                setText(null);
+                setStyle("");
+                setTooltip(null);
+                return;
+            }
+            BranchInfo branch = (BranchInfo) getTableRow().getItem();
+            BranchType type = BranchType.fromName(branch.getName());
+            setText((type.isIdentified() ? type.getPrefix() + "  ·  " : "") + value);
+            setStyle("-fx-text-fill: " + type.getColor() + ";");
+            setTooltip(new Tooltip(type.getDescription()
+                    + (type.isPermanent() ? " (permanente)" : " (temporária)")));
+        }
     }
 
     private File dir() {
