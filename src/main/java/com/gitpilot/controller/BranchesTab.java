@@ -65,17 +65,27 @@ public class BranchesTab {
         table.getColumns().add(syncCol);
 
         Button newBranch = new Button("Nova branch");
+        UiUtils.tooltip(newBranch,
+                "Cria uma branch local e pergunta se deseja alternar para ela imediatamente.");
         newBranch.setOnAction(e -> createBranch());
         Button checkout = new Button("Alternar");
+        UiUtils.tooltip(checkout,
+                "Muda para a branch selecionada. Se ela for remota, cria uma branch local correspondente.");
         checkout.setOnAction(e -> checkoutBranch());
         Button merge = new Button("Merge na atual");
+        UiUtils.tooltip(merge,
+                "Incorpora a branch selecionada na branch ativa do repositório.");
         merge.setOnAction(e -> mergeBranch());
         Button rename = new Button("Renomear");
+        UiUtils.tooltip(rename, "Altera o nome de uma branch local selecionada.");
         rename.setOnAction(e -> renameBranch());
         Button delete = new Button("Excluir");
         delete.getStyleClass().add("danger-button");
+        UiUtils.tooltip(delete,
+                "Exclui a branch local selecionada. A branch atual e as branches remotas não podem ser excluídas.");
         delete.setOnAction(e -> deleteBranch());
         Button refresh = new Button("Atualizar");
+        UiUtils.tooltip(refresh, "Recarrega branches, status e sincronização do repositório.");
         refresh.setOnAction(e -> workspace.refreshAll());
 
         abortMerge.getStyleClass().add("danger-button");

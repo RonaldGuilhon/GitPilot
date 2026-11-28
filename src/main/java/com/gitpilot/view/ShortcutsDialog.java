@@ -47,6 +47,8 @@ public final class ShortcutsDialog {
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().setMinWidth(620);
         UiUtils.applyStyleTo(dialog);
+        dialog.setOnShown(e -> UiUtils.tooltip(dialog.getDialogPane(), ButtonType.CLOSE,
+                "Fechar a ajuda."));
         dialog.showAndWait();
     }
 

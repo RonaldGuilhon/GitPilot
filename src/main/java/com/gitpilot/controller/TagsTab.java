@@ -63,13 +63,20 @@ public class TagsTab {
         table.getColumns().add(subjectCol);
 
         Button create = new Button("Nova tag");
+        UiUtils.tooltip(create,
+                "Cria uma tag no commit atual (ou em um commit informado). "
+                        + "Com mensagem, a tag é anotada; sem mensagem, é leve.");
         create.setOnAction(e -> createTag());
         Button checkout = new Button("Checkout");
+        UiUtils.tooltip(checkout,
+                "Coloca o repositório no commit da tag selecionada (HEAD destacado).");
         checkout.setOnAction(e -> checkoutTag());
         Button delete = new Button("Excluir");
         delete.getStyleClass().add("danger-button");
+        UiUtils.tooltip(delete, "Remove a tag selecionada do repositório.");
         delete.setOnAction(e -> deleteTag());
         Button refresh = new Button("Atualizar");
+        UiUtils.tooltip(refresh, "Recarrega a lista de tags do repositório.");
         refresh.setOnAction(e -> workspace.refreshAll());
 
         HBox toolbar = new HBox(8, create, checkout, delete, refresh);

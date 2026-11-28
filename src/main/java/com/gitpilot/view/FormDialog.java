@@ -46,6 +46,10 @@ public final class FormDialog {
         }
         dialog.getDialogPane().setContent(grid);
         UiUtils.applyStyleTo(dialog);
+        dialog.setOnShown(e -> {
+            UiUtils.tooltip(dialog.getDialogPane(), confirm, "Confirma os valores informados.");
+            UiUtils.tooltip(dialog.getDialogPane(), ButtonType.CANCEL, "Cancela a operação.");
+        });
 
         javafx.application.Platform.runLater(() -> {
             if (!fields.isEmpty()) {

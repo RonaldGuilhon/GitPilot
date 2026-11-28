@@ -772,8 +772,12 @@ public class MainController {
 
         Button add = new Button("Adicionar repositório existente");
         add.getStyleClass().add("primary-button");
+        UiUtils.tooltip(add,
+                "Seleciona uma pasta que já contém um repositório Git e a cadastra no GitPilot.");
         add.setOnAction(e -> addRepository());
         Button clone = new Button("Clonar repositório remoto");
+        UiUtils.tooltip(clone,
+                "Baixa um repositório remoto para uma pasta local e o abre no GitPilot.");
         clone.setOnAction(e -> cloneRepository());
 
         Label tip = new Label("Dica: use F1 para ver os atalhos e Ctrl + Shift + C para clonar.");

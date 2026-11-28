@@ -6,6 +6,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
 import javafx.stage.Window;
@@ -52,6 +53,8 @@ public final class UiUtils {
         alert.setResizable(true);
         alert.getDialogPane().setMinWidth(520);
         applyStyle(alert.getDialogPane().getScene());
+        alert.setOnShown(e -> tooltip(alert.getDialogPane(), ButtonType.OK,
+                "Fechar esta mensagem."));
         alert.showAndWait();
     }
 
@@ -64,13 +67,28 @@ public final class UiUtils {
         alert.setResizable(true);
         alert.getDialogPane().setMinWidth(520);
         applyStyle(alert.getDialogPane().getScene());
+        alert.setOnShown(e -> {
+            tooltip(alert.getDialogPane(), confirm, "Executar a ação e fechar a janela.");
+            tooltip(alert.getDialogPane(), cancel, "Cancelar sem fazer alterações.");
+        });
         Optional<ButtonType> result = alert.showAndWait();
         return result.isPresent() && result.get() == confirm;
     }
 
-    /** Anexa uma dica curta a um controle, tornando os atalhos descobríveis. */
+    /** Anexa uma explicação legível ao controle exibida ao passar o mouse. */
     public static void tooltip(Node node, String text) {
-        Tooltip.install(node, new Tooltip(text));
+        Tooltip tip = new Tooltip(text);
+        tip.setWrapText(true);
+        tip.setMaxWidth(340);
+        Tooltip.install(node, tip);
+    }
+
+    /** Anexa uma explicação a um botão de diálogo (Confirmar, Cancelar, etc.). */
+    public static void tooltip(DialogPane pane, ButtonType type, String text) {
+        Node button = pane.lookupButton(type);
+        if (button != null) {
+            tooltip(button, text);
+        }
     }
 
     public static Optional<String> prompt(String title, String header, String initial) {
@@ -79,6 +97,10 @@ public final class UiUtils {
         dialog.setHeaderText(header);
         dialog.setContentText(null);
         applyStyle(dialog.getDialogPane().getScene());
+        dialog.setOnShown(e -> {
+            tooltip(dialog.getDialogPane(), ButtonType.OK, "Salvar o texto informado.");
+            tooltip(dialog.getDialogPane(), ButtonType.CANCEL, "Cancelar sem salvar.");
+        });
         return dialog.showAndWait();
     }
 

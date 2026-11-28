@@ -42,6 +42,8 @@ public class ActivityTab {
         title.getStyleClass().add("panel-title");
 
         Button refresh = new Button("Atualizar");
+        UiUtils.tooltip(refresh,
+                "Lê novamente o registro de operações realizadas pelo GitPilot.");
         refresh.setOnAction(e -> refresh());
 
         filterField.setPromptText("Filtrar por operação, repositório ou mensagem (Ctrl + F)");

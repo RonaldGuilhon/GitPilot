@@ -55,16 +55,27 @@ public class ChangesTab {
         fileList.getSelectionModel().selectedItemProperty().addListener((o, old, sel) -> showDiff(sel));
         VBox.setVgrow(fileList, Priority.ALWAYS);
 
-        Button stageSelected = new Button("Stage selecionados");
+        Button stageSelected = new Button("Preparar selecionados");
+        UiUtils.tooltip(stageSelected,
+                "Prepara apenas os arquivos marcados na lista para entrar no próximo commit.");
         stageSelected.setOnAction(e -> stageSelected());
-        Button unstageSelected = new Button("Unstage selecionados");
+        Button unstageSelected = new Button("Despreparar selecionados");
+        UiUtils.tooltip(unstageSelected,
+                "Remove da área de preparação os arquivos marcados, mantendo as alterações no disco.");
         unstageSelected.setOnAction(e -> unstageSelected());
-        Button stageAll = new Button("Stage tudo");
-        stageAll.setOnAction(e -> runGit("Stage de tudo", () -> context.getGitService().stageAll(dir())));
-        Button unstageAll = new Button("Unstage tudo");
-        unstageAll.setOnAction(e -> runGit("Unstage de tudo", () -> context.getGitService().unstageAll(dir())));
+        Button stageAll = new Button("Preparar tudo");
+        UiUtils.tooltip(stageAll,
+                "Prepara todas as alterações e arquivos novos para o próximo commit.");
+        stageAll.setOnAction(e -> runGit("Preparar tudo", () -> context.getGitService().stageAll(dir())));
+        Button unstageAll = new Button("Despreparar tudo");
+        UiUtils.tooltip(unstageAll,
+                "Desfaz a preparação de todos os arquivos sem apagar as alterações.");
+        unstageAll.setOnAction(e -> runGit("Despreparar tudo", () -> context.getGitService().unstageAll(dir())));
         Button discard = new Button("Descartar alterações");
         discard.getStyleClass().add("danger-button");
+        UiUtils.tooltip(discard,
+                "CUIDADO: descarta as alterações locais dos arquivos selecionados. "
+                        + "Arquivos novos nunca são removidos por esta ação.");
         discard.setOnAction(e -> discardSelected());
 
         HBox toolbar = new HBox(8, stageSelected, unstageSelected, stageAll, unstageAll, spacer(), discard);

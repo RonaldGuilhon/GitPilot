@@ -57,13 +57,20 @@ public class RemotesTab {
         table.getColumns().add(pushCol);
 
         Button add = new Button("Adicionar remote");
+        UiUtils.tooltip(add,
+                "Cadastra um novo repositório remoto com nome e URL (por exemplo, origin).");
         add.setOnAction(e -> addRemote());
         Button edit = new Button("Editar URL");
+        UiUtils.tooltip(edit,
+                "Altera a URL de fetch/push do remote selecionado.");
         edit.setOnAction(e -> editRemote());
         Button remove = new Button("Remover");
         remove.getStyleClass().add("danger-button");
+        UiUtils.tooltip(remove,
+                "Remove a configuração do remote selecionado. Não apaga nada do repositório remoto.");
         remove.setOnAction(e -> removeRemote());
         Button refresh = new Button("Atualizar");
+        UiUtils.tooltip(refresh, "Recarrega a lista de remotes do repositório.");
         refresh.setOnAction(e -> workspace.refreshAll());
 
         HBox toolbar = new HBox(8, add, edit, remove, refresh);

@@ -82,9 +82,14 @@ public class HistoryTab {
         fileList.getSelectionModel().selectedItemProperty().addListener((o, old, sel) -> onFileSelected(sel));
 
         Button compareButton = new Button("Comparar selecionados");
+        UiUtils.tooltip(compareButton,
+                "Mostra a diferença entre dois commits. Selecione exatamente dois na tabela "
+                        + "usando Ctrl + clique.");
         compareButton.setOnAction(e -> compareSelected());
 
         Button fullDiffButton = new Button("Diff completo do commit");
+        UiUtils.tooltip(fullDiffButton,
+                "Mostra todas as alterações do commit selecionado no painel de diff.");
         fullDiffButton.setOnAction(e -> showFullCommitDiff());
 
         VBox.setVgrow(fileList, Priority.ALWAYS);

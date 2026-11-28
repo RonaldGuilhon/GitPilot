@@ -54,6 +54,7 @@ public final class SettingsDialog {
         TextField historyField = new TextField(String.valueOf(settings.getHistoryPageSize()));
 
         Button browseProjects = new Button("...");
+        UiUtils.tooltip(browseProjects, "Escolher a pasta padrão onde projetos são criados/clonados.");
         browseProjects.setOnAction(e -> {
             DirectoryChooser chooser = new DirectoryChooser();
             chooser.setTitle("Diretório padrão dos projetos");
@@ -70,6 +71,7 @@ public final class SettingsDialog {
         HBox.setHgrow(projectsField, Priority.ALWAYS);
 
         Button browseGit = new Button("...");
+        UiUtils.tooltip(browseGit, "Localizar o executável git.exe caso ele não esteja no PATH.");
         browseGit.setOnAction(e -> {
             javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
             chooser.setTitle("Executável do Git");
@@ -108,6 +110,10 @@ public final class SettingsDialog {
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().setMinWidth(620);
         UiUtils.applyStyleTo(dialog);
+        dialog.setOnShown(e -> {
+            UiUtils.tooltip(dialog.getDialogPane(), save, "Salva as preferências e aplica as alterações.");
+            UiUtils.tooltip(dialog.getDialogPane(), ButtonType.CANCEL, "Fecha sem salvar alterações.");
+        });
 
         Optional<ButtonType> result = dialog.showAndWait();
         if (!result.isPresent() || result.get() != save) {

@@ -48,6 +48,8 @@ public class DashboardTab {
         title.getStyleClass().add("panel-title");
 
         Button refresh = new Button("Atualizar indicadores");
+        UiUtils.tooltip(refresh,
+                "Lê novamente o status de todos os repositórios e recalcula os cartões e listas.");
         refresh.setOnAction(e -> refresh());
 
         HBox header = new HBox(12, title, refresh);
