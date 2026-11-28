@@ -123,6 +123,24 @@ docs: atualiza documentação da aplicação
 Se você já digitar um prefixo (por exemplo `fix: ...`), ele é mantido. Escolha **Sem prefixo**
 para mensagens especiais, como merges.
 
+## Fluxo completo: nova branch + commit
+
+1. Abra o repositório (último projeto é restaurado automaticamente).
+2. Vá em **Branches** (`Ctrl + 4`) → **Nova branch guiada**.
+3. Confira o **desenvolvedor** (preenchido automaticamente), escolha o **tipo** e digite a
+   **descrição**. A prévia mostra o nome, que é validado antes de habilitar o botão.
+   Exemplo: `rsimplicio/feat/relatorio-rejeito-mensal-attrition`.
+4. Deixe **Alternar para a branch após criar** marcado e clique em **Criar branch**.
+5. Faça as alterações no código.
+6. Vá em **Alterações** (`Ctrl + 2`), selecione os arquivos e clique em **Preparar selecionados**
+   (ou **Preparar tudo**).
+7. Confira o **Tipo do commit** (já sugerido pela branch) e escreva apenas a descrição no campo
+   de mensagem: `adiciona filtro por período no relatório`.
+8. Clique em **Criar commit** ou pressione `Ctrl + Enter`. O GitPilot salva:
+   `feat: adiciona filtro por período no relatório`.
+9. Confira em **Histórico** (`Ctrl + 3`): hash, tipo, mensagem, autor, data relativa e branch.
+10. Para publicar, use **Push** (`Ctrl + P`). O push nunca é automático.
+
 ## Configurações
 
 Em **Configurações** você ajusta nome/e-mail do Git, usuário usado nas branches (Gitea),
