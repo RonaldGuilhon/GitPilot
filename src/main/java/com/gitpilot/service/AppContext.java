@@ -88,6 +88,12 @@ public class AppContext implements AutoCloseable {
         settingsService.saveLastRepository(path);
     }
 
+    /** Lembrado para preencher automaticamente o responsável nas próximas branches. */
+    public void rememberDeveloper(String developer) {
+        settings.setBranchDeveloper(developer);
+        settingsService.saveBranchDeveloper(developer);
+    }
+
     @Override
     public void close() {
         database.close();

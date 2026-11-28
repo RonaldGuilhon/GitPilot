@@ -1,5 +1,6 @@
 package com.gitpilot.controller;
 
+import com.gitpilot.model.BranchType;
 import com.gitpilot.model.CommitInfo;
 import com.gitpilot.model.DiffEntry;
 import com.gitpilot.service.AppContext;
@@ -9,6 +10,7 @@ import com.gitpilot.util.UiUtils;
 import com.gitpilot.view.DiffView;
 
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -16,20 +18,26 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SplitPane;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.io.File;
 import java.util.List;
 
 /**
- * Aba de histórico: lista de commits, arquivos alterados e diff.
+ * Histórico no estilo Gitea: hash, tipo e mensagem do commit, autor, data relativa e branch.
  */
 public class HistoryTab {
 
@@ -38,43 +46,80 @@ public class HistoryTab {
 
     private final BorderPane root = new BorderPane();
     private final TableView<CommitInfo> table = new TableView<>();
+    private final FilteredList<CommitInfo> filtered;
+    private final TextField filterField = new TextField();
     private final ListView<DiffEntry> fileList = new ListView<>();
     private final DiffView diffView = new DiffView();
     private final TextArea detailArea = new TextArea();
     private final Label hashLabel = new Label();
+    private final Label typeDetailLabel = new Label();
     private final Label authorLabel = new Label();
     private final Label dateLabel = new Label();
+    private final Label branchDetailLabel = new Label();
 
     public HistoryTab(AppContext context, WorkspaceService workspace) {
         this.context = context;
         this.workspace = workspace;
+        this.filtered = new FilteredList<>(workspace.commits(), p -> true);
 
-        table.setItems(workspace.commits());
+        table.setItems(filtered);
+        table.setPlaceholder(new Label("Nenhum commit encontrado."));
         table.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
 
         TableColumn<CommitInfo, String> hashCol = new TableColumn<>("Hash");
         hashCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getShortHash()));
-        hashCol.setPrefWidth(90);
+        hashCol.setCellFactory(column -> new HashCell());
+        hashCol.setPrefWidth(105);
 
-        TableColumn<CommitInfo, String> subjectCol = new TableColumn<>("Descrição");
-        subjectCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getSubject()));
+        TableColumn<CommitInfo, String> typeCol = new TableColumn<>("Tipo");
+        typeCol.setCellValueFactory(d -> new SimpleStringProperty(
+                commitType(d.getValue()).getPrefix()));
+        typeCol.setCellFactory(column -> new TypeCell());
+        typeCol.setPrefWidth(95);
+
+        TableColumn<CommitInfo, String> subjectCol = new TableColumn<>("Mensagem");
+        subjectCol.setCellValueFactory(d -> new SimpleStringProperty(
+                BranchType.commitDescription(d.getValue().getSubject())));
+        subjectCol.setCellFactory(column -> new MessageCell());
         subjectCol.setPrefWidth(420);
 
         TableColumn<CommitInfo, String> authorCol = new TableColumn<>("Autor");
         authorCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getAuthor()));
-        authorCol.setPrefWidth(150);
+        authorCol.setPrefWidth(140);
 
-        TableColumn<CommitInfo, String> dateCol = new TableColumn<>("Data");
+        TableColumn<CommitInfo, String> dateCol = new TableColumn<>("Atualizado");
         dateCol.setCellValueFactory(d -> new SimpleStringProperty(
-                UiUtils.formatDate(d.getValue().getDate())));
-        dateCol.setPrefWidth(140);
+                UiUtils.formatRelativeDate(d.getValue().getDate())));
+        dateCol.setCellFactory(column -> new RelativeDateCell());
+        dateCol.setPrefWidth(120);
+
+        TableColumn<CommitInfo, String> branchCol = new TableColumn<>("Branch");
+        branchCol.setCellValueFactory(d -> new SimpleStringProperty(branchOf(d.getValue())));
+        branchCol.setCellFactory(column -> new BranchCell());
+        branchCol.setPrefWidth(190);
 
         table.getColumns().add(hashCol);
+        table.getColumns().add(typeCol);
         table.getColumns().add(subjectCol);
         table.getColumns().add(authorCol);
         table.getColumns().add(dateCol);
+        table.getColumns().add(branchCol);
 
         table.getSelectionModel().selectedItemProperty().addListener((o, old, sel) -> onCommitSelected(sel));
+
+        filterField.setPromptText("Filtrar por hash, mensagem, autor ou branch");
+        UiUtils.tooltip(filterField,
+                "Filtra o histórico sem acentuação e sem diferenciar maiúsculas de minúsculas.");
+        filterField.textProperty().addListener((o, old, value) -> applyFilter());
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Button refresh = new Button("Atualizar histórico");
+        UiUtils.tooltip(refresh, "Lê novamente os commits da branch atual.");
+        refresh.setOnAction(e -> workspace.refreshHistory());
+        HBox toolbar = new HBox(8, filterField, spacer, refresh);
+        toolbar.setPadding(new Insets(8, 12, 8, 12));
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+        filterField.setPrefWidth(320);
 
         Label filesLabel = new Label("Arquivos alterados");
         filesLabel.getStyleClass().add("section-label");
@@ -100,10 +145,14 @@ public class HistoryTab {
         details.setPadding(new Insets(8, 12, 4, 12));
         details.add(new Label("Hash:"), 0, 0);
         details.add(hashLabel, 1, 0);
-        details.add(new Label("Autor:"), 0, 1);
-        details.add(authorLabel, 1, 1);
-        details.add(new Label("Data:"), 0, 2);
-        details.add(dateLabel, 1, 2);
+        details.add(new Label("Tipo:"), 0, 1);
+        details.add(typeDetailLabel, 1, 1);
+        details.add(new Label("Autor:"), 0, 2);
+        details.add(authorLabel, 1, 2);
+        details.add(new Label("Atualizado:"), 0, 3);
+        details.add(dateLabel, 1, 3);
+        details.add(new Label("Branch:"), 0, 4);
+        details.add(branchDetailLabel, 1, 4);
         hashLabel.getStyleClass().add("mono-label");
 
         detailArea.setEditable(false);
@@ -122,11 +171,12 @@ public class HistoryTab {
         rightPane.setPadding(new Insets(6, 0, 6, 0));
         VBox.setVgrow(fileList, Priority.ALWAYS);
 
-        diffView.setPrefWidth(520);
+        diffView.setPrefWidth(480);
 
         SplitPane split = new SplitPane(table, rightPane, diffView);
         split.setDividerPositions(0.34, 0.66);
 
+        root.setTop(toolbar);
         root.setCenter(split);
         root.getStyleClass().add("history-pane");
     }
@@ -135,20 +185,49 @@ public class HistoryTab {
         return root;
     }
 
+    /** Foca o filtro quando a aba é selecionada pelo atalho Ctrl + F. */
+    public void focusFilter() {
+        filterField.requestFocus();
+        filterField.selectAll();
+    }
+
+    private void applyFilter() {
+        String query = normalize(filterField.getText());
+        filtered.setPredicate(c -> {
+            if (query.isEmpty()) {
+                return true;
+            }
+            return normalize(c.getHash()).contains(query)
+                    || normalize(c.getSubject()).contains(query)
+                    || normalize(c.getAuthor()).contains(query)
+                    || normalize(branchOf(c)).contains(query);
+        });
+    }
+
     private void onCommitSelected(CommitInfo commit) {
         File dir = dir();
         fileList.getItems().clear();
         diffView.clear();
         if (commit == null || dir == null) {
             hashLabel.setText("");
+            typeDetailLabel.setText("");
             authorLabel.setText("");
             dateLabel.setText("");
+            branchDetailLabel.setText("");
             detailArea.clear();
             return;
         }
+        BranchType type = commitType(commit);
         hashLabel.setText(commit.getHash());
+        typeDetailLabel.setText(type.isIdentified()
+                ? type.getPrefix() + "  —  " + type.getLabel()
+                : (commit.isMerge() ? "merge" : "sem tipo definido"));
+        typeDetailLabel.setStyle(type.isIdentified()
+                ? "-fx-text-fill: " + type.getColor() + ";" : "");
         authorLabel.setText(commit.getAuthor() + " <" + commit.getEmail() + ">");
-        dateLabel.setText(UiUtils.formatDate(commit.getDate()));
+        dateLabel.setText("Atualizado " + UiUtils.formatRelativeDate(commit.getDate())
+                + " · " + UiUtils.formatDate(commit.getDate()));
+        branchDetailLabel.setText(branchOf(commit));
         String body = commit.getSubject();
         if (commit.getBody() != null && !commit.getBody().trim().isEmpty()) {
             body = body + "\n\n" + commit.getBody().trim();
@@ -214,8 +293,139 @@ public class HistoryTab {
                 t -> UiUtils.error("Comparar commits", t.getMessage()));
     }
 
+    /** Tipo identificado no prefixo da mensagem; merges são tratados à parte. */
+    private static BranchType commitType(CommitInfo commit) {
+        return commit.isMerge() ? BranchType.OTHER
+                : BranchType.fromCommitSubject(commit.getSubject());
+    }
+
+    /** Branch associada ao commit; para commits sem ref, usa a branch atual do histórico. */
+    private String branchOf(CommitInfo commit) {
+        String branch = commit.getBranch();
+        if (!branch.isEmpty()) {
+            return branch;
+        }
+        String current = workspace.getBranchLabel();
+        return current == null || current.isEmpty() || "-".equals(current) ? "—" : current;
+    }
+
+    private static String normalize(String value) {
+        if (value == null) {
+            return "";
+        }
+        String plain = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD);
+        return plain.replaceAll("\\p{InCombiningDiacriticalMarks}+", "").toLowerCase();
+    }
+
     private File dir() {
         return workspace.getCurrentRepository() == null ? null
                 : workspace.getCurrentRepository().getDirectory();
+    }
+
+    /** Hash com copiar para a área de transferência ao clicar. */
+    private static final class HashCell extends TableCell<CommitInfo, String> {
+        @Override
+        protected void updateItem(String value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null) {
+                setText(null);
+                setTooltip(null);
+                getStyleClass().remove("mono-label");
+                return;
+            }
+            setText(value);
+            if (!getStyleClass().contains("mono-label")) {
+                getStyleClass().add("mono-label");
+            }
+            CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
+            setTooltip(new Tooltip(commit == null ? value
+                    : "Hash completo: " + commit.getHash() + "\nClique para copiar."));
+            setOnMouseClicked(e -> {
+                if (commit == null) {
+                    return;
+                }
+                ClipboardContent content = new ClipboardContent();
+                content.putString(commit.getHash());
+                Clipboard.getSystemClipboard().setContent(content);
+                setTooltip(new Tooltip("Hash copiado: " + commit.getHash()));
+            });
+        }
+    }
+
+    /** Badge colorido com o tipo do commit (feat, fix, refactor...). */
+    private static final class TypeCell extends TableCell<CommitInfo, String> {
+        @Override
+        protected void updateItem(String value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null || getTableRow() == null || getTableRow().getItem() == null) {
+                setText(null);
+                setStyle("");
+                setTooltip(null);
+                return;
+            }
+            CommitInfo commit = (CommitInfo) getTableRow().getItem();
+            BranchType type = commitType(commit);
+            boolean identified = type.isIdentified() && !commit.isMerge();
+            String label = commit.isMerge() ? "merge"
+                    : identified ? type.getPrefix() : "commit";
+            setText(label);
+            if (!getStyleClass().contains("commit-type-badge")) {
+                getStyleClass().add("commit-type-badge");
+            }
+            setStyle("-fx-text-fill: " + (identified ? type.getColor() : "#9aa0a6") + ";");
+            setTooltip(new Tooltip(identified ? type.getPrefix() + ": " + type.getDescription()
+                    : "Mensagem sem prefixo de tipo reconhecido."));
+        }
+    }
+
+    private static final class MessageCell extends TableCell<CommitInfo, String> {
+        @Override
+        protected void updateItem(String value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null) {
+                setText(null);
+                setTooltip(null);
+                return;
+            }
+            setText(value);
+            CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
+            setTooltip(new Tooltip(commit == null ? value : commit.getSubject()));
+        }
+    }
+
+    private static final class RelativeDateCell extends TableCell<CommitInfo, String> {
+        @Override
+        protected void updateItem(String value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null) {
+                setText(null);
+                setTooltip(null);
+                return;
+            }
+            setText(value);
+            CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
+            setTooltip(new Tooltip(commit == null ? value : UiUtils.formatDate(commit.getDate())));
+        }
+    }
+
+    private static final class BranchCell extends TableCell<CommitInfo, String> {
+        @Override
+        protected void updateItem(String value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null) {
+                setText(null);
+                setStyle("");
+                setTooltip(null);
+                return;
+            }
+            setText(value);
+            BranchType type = BranchType.fromName(value);
+            setStyle(type.isIdentified() ? "-fx-text-fill: " + type.getColor() + ";" : "");
+            CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
+            String refs = commit == null ? "" : commit.getDecorations();
+            setTooltip(new Tooltip(refs.isEmpty()
+                    ? "Commits listados pertencem à branch exibida no seletor do cabeçalho."
+                    : "Refs do commit: " + refs));
+        }
     }
 }

@@ -157,6 +157,12 @@
     -fx-font-weight: bold;
 }
 
+.commit-type-badge {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
 .branch-preview {
     -fx-font-family: "Consolas", "Courier New", monospace;
     -fx-font-size: 13px;

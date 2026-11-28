@@ -15,6 +15,7 @@ public class CommitInfo {
     private String date = "";
     private String subject = "";
     private String body = "";
+    private String decorations = "";
     private final List<String> parents = new ArrayList<>();
 
     public String getHash() {
@@ -71,6 +72,43 @@ public class CommitInfo {
 
     public void setBody(String body) {
         this.body = body;
+    }
+
+    /** Refs associadas ao commit no formato do git (%D), ex.: "HEAD -> main, origin/main". */
+    public String getDecorations() {
+        return decorations;
+    }
+
+    public void setDecorations(String decorations) {
+        this.decorations = decorations == null ? "" : decorations.trim();
+    }
+
+    /** Primeira branch local associada ao commit, ignorando tags e refs remotas. */
+    public String getBranch() {
+        if (decorations.isEmpty()) {
+            return "";
+        }
+        for (String part : decorations.split(",")) {
+            String ref = part.trim();
+            if (ref.startsWith("HEAD -> ")) {
+                ref = ref.substring("HEAD -> ".length()).trim();
+            }
+            if (ref.isEmpty() || ref.startsWith("tag: ") || ref.endsWith("/HEAD")) {
+                continue;
+            }
+            if (ref.startsWith("origin/") || ref.startsWith("upstream/")) {
+                // Ref remota: usada apenas se não houver branch local associada.
+                continue;
+            }
+            return ref;
+        }
+        for (String part : decorations.split(",")) {
+            String ref = part.trim();
+            if (!ref.isEmpty() && !ref.startsWith("tag: ") && !ref.endsWith("/HEAD")) {
+                return ref;
+            }
+        }
+        return "";
     }
 
     public List<String> getParents() {

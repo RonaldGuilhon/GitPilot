@@ -11,8 +11,11 @@ import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
 import javafx.stage.Window;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 /**
@@ -130,6 +133,49 @@ public final class UiUtils {
             return OffsetDateTime.parse(iso.trim()).format(FORMATTER);
         } catch (Exception e) {
             return iso;
+        }
+    }
+
+    /** Data relativa no estilo Gitea: "agora", "há 5 min", "ontem", "há 3 dias". */
+    public static String formatRelativeDate(String iso) {
+        if (iso == null || iso.trim().isEmpty()) {
+            return "";
+        }
+        try {
+            java.time.LocalDateTime then = OffsetDateTime.parse(iso.trim())
+                    .atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+            java.time.LocalDateTime now = java.time.LocalDateTime.now();
+            long minutes = Duration.between(then, now).toMinutes();
+            if (minutes < 0) {
+                return formatDate(iso);
+            }
+            if (minutes < 1) {
+                return "agora";
+            }
+            if (minutes < 60) {
+                return "há " + minutes + " min";
+            }
+            long hours = minutes / 60;
+            if (hours < 24) {
+                return "há " + hours + (hours == 1 ? " hora" : " horas");
+            }
+            long days = ChronoUnit.DAYS.between(then.toLocalDate(), now.toLocalDate());
+            if (days == 1) {
+                return "ontem";
+            }
+            if (days < 7) {
+                return "há " + days + " dias";
+            }
+            if (days < 30) {
+                return "há " + (days / 7) + (days < 14 ? " semana" : " semanas");
+            }
+            if (days < 365) {
+                return "há " + (days / 30) + (days < 60 ? " mês" : " meses");
+            }
+            long years = days / 365;
+            return "há " + years + (years == 1 ? " ano" : " anos");
+        } catch (Exception e) {
+            return formatDate(iso);
         }
     }
 

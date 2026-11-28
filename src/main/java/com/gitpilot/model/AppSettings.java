@@ -13,6 +13,7 @@ public class AppSettings {
     private boolean confirmDestructive = true;
     private int historyPageSize = 200;
     private String lastRepositoryPath = "";
+    private String branchDeveloper = "";
 
     public String getGitUserName() {
         return gitUserName;
@@ -76,5 +77,14 @@ public class AppSettings {
 
     public void setLastRepositoryPath(String lastRepositoryPath) {
         this.lastRepositoryPath = lastRepositoryPath == null ? "" : lastRepositoryPath;
+    }
+
+    /** Usuário usado como primeiro segmento das branches (padrão do Gitea). */
+    public String getBranchDeveloper() {
+        return branchDeveloper;
+    }
+
+    public void setBranchDeveloper(String branchDeveloper) {
+        this.branchDeveloper = branchDeveloper == null ? "" : branchDeveloper;
     }
 }

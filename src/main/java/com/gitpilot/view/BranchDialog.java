@@ -23,7 +23,8 @@ import javafx.stage.Window;
 import java.util.Optional;
 
 /**
- * Diálogo que monta o nome da branch a partir do tipo, chamado e descrição.
+ * Diálogo que monta a branch no padrão do Gitea da empresa:
+ * desenvolvedor/tipo/descricao.
  */
 public final class BranchDialog {
 
@@ -33,10 +34,14 @@ public final class BranchDialog {
     /** Resultado da criação guiada de branch. */
     public static final class Result {
         private final String name;
+        private final String developer;
+        private final BranchType type;
         private final boolean checkout;
 
-        private Result(String name, boolean checkout) {
+        private Result(String name, String developer, BranchType type, boolean checkout) {
             this.name = name;
+            this.developer = developer;
+            this.type = type;
             this.checkout = checkout;
         }
 
@@ -44,38 +49,49 @@ public final class BranchDialog {
             return name;
         }
 
+        public String getDeveloper() {
+            return developer;
+        }
+
+        public BranchType getType() {
+            return type;
+        }
+
         public boolean isCheckout() {
             return checkout;
         }
     }
 
-    public static Optional<Result> show(Window owner) {
+    public static Optional<Result> show(Window owner, String defaultDeveloper) {
         Dialog<Result> dialog = new Dialog<>();
         dialog.initOwner(owner);
         dialog.setTitle("Nova branch");
-        dialog.setHeaderText("Escolha o tipo e descreva a tarefa. O nome será montado automaticamente.");
+        dialog.setHeaderText("Padrão do Gitea: desenvolvedor/tipo/descricao. "
+                + "O nome é montado e validado automaticamente.");
 
         ButtonType create = new ButtonType("Criar branch", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(create, ButtonType.CANCEL);
 
+        TextField developerField = new TextField(BranchType.slugify(defaultDeveloper));
+        developerField.setPromptText("Ex.: rsimplicio");
+        UiUtils.tooltip(developerField,
+                "Responsável pela branch, preenchido com seu nome do Git. "
+                        + "Use o mesmo usuário do Gitea (ex.: rsimplicio).");
+
         ComboBox<BranchType> typeBox = new ComboBox<>();
-        typeBox.getItems().addAll(BranchType.values());
-        typeBox.getSelectionModel().select(BranchType.FEATURE);
+        typeBox.getItems().addAll(BranchType.creatable());
+        typeBox.getSelectionModel().select(BranchType.FEAT);
         typeBox.setMaxWidth(Double.MAX_VALUE);
         typeBox.setCellFactory(lv -> new BranchTypeCell());
         typeBox.setButtonCell(new BranchTypeCell());
         UiUtils.tooltip(typeBox,
-                "Tipo da branch. main e develop são permanentes; os demais são temporários e devem ser integrados depois.");
-
-        TextField ticketField = new TextField();
-        ticketField.setPromptText("Ex.: 123 (opcional)");
-        UiUtils.tooltip(ticketField,
-                "Número ou código da tarefa/chamado. Ex.: 123, FPY-45. Pode ficar vazio.");
+                "Natureza da alteração: feat, fix, hotfix, refactor, test, docs, chore, perf, style ou release.");
 
         TextField descriptionField = new TextField();
-        descriptionField.setPromptText("Ex.: controle-bios");
+        descriptionField.setPromptText("Ex.: relatorio-rejeito-mensal-attrition");
         UiUtils.tooltip(descriptionField,
-                "Descrição curta da tarefa. Use hífens entre palavras; acentos e espaços são convertidos automaticamente.");
+                "Objetivo da branch. Use palavras separadas por hífens, sem espaços "
+                        + "nem caracteres especiais. Acentos são convertidos automaticamente.");
 
         CheckBox checkoutBox = new CheckBox("Alternar para a branch após criar");
         checkoutBox.setSelected(true);
@@ -88,48 +104,65 @@ public final class BranchDialog {
         preview.getStyleClass().add("branch-preview");
         preview.setWrapText(true);
 
-        Label convention = new Label("Padrão: tipo/numero-chamado-descricao   •   "
-                + "Ex.: feature/123-controle-bios");
+        Label validation = new Label();
+        validation.setWrapText(true);
+
+        Label convention = new Label("Exemplo: rsimplicio/feat/relatorio-rejeito-mensal-attrition\n"
+                + "main e develop são branches permanentes e não usam esse prefixo.");
         convention.getStyleClass().add("hint-label");
         convention.setWrapText(true);
 
         preview.textProperty().bind(Bindings.createStringBinding(
-                () -> BranchType.buildName(typeBox.getValue(),
-                        ticketField.getText(), descriptionField.getText()),
-                typeBox.valueProperty(), ticketField.textProperty(), descriptionField.textProperty()));
+                () -> BranchType.buildName(developerField.getText(),
+                        typeBox.getValue(), descriptionField.getText()),
+                developerField.textProperty(), typeBox.valueProperty(), descriptionField.textProperty()));
 
-        BooleanBinding valid = Bindings.createBooleanBinding(() -> {
-            BranchType type = typeBox.getValue();
-            return type != null
-                    && (type.isPermanent() || !BranchType.slugify(descriptionField.getText()).isEmpty());
-        }, typeBox.valueProperty(), descriptionField.textProperty());
+        BooleanBinding valid = Bindings.createBooleanBinding(
+                () -> BranchType.isValid(preview.getText()), preview.textProperty());
+
+        validation.textProperty().bind(Bindings.createStringBinding(() -> {
+            if (valid.get()) {
+                return "Padrão válido: desenvolvedor/tipo/descricao.";
+            }
+            if (BranchType.slugify(developerField.getText()).isEmpty()) {
+                return "Informe o desenvolvedor (ex.: rsimplicio).";
+            }
+            if (BranchType.slugify(descriptionField.getText()).isEmpty()) {
+                return "Informe a descrição (ex.: consulta-etiqueta).";
+            }
+            return "Nome fora do padrão. Use letras minúsculas, números, hífens e barras.";
+        }, valid, developerField.textProperty(), descriptionField.textProperty()));
+        validation.styleProperty().bind(Bindings.createStringBinding(
+                () -> valid.get() ? "-fx-text-fill: #4caf50;" : "-fx-text-fill: #f2545b;", valid));
 
         GridPane grid = new GridPane();
         grid.setHgap(12);
         grid.setVgap(10);
         grid.setPadding(new Insets(18));
         int row = 0;
+        grid.add(new Label("Desenvolvedor:"), 0, row);
+        grid.add(developerField, 1, row++);
         grid.add(new Label("Tipo:"), 0, row);
         grid.add(typeBox, 1, row++);
-        grid.add(new Label("Nº do chamado:"), 0, row);
-        grid.add(ticketField, 1, row++);
         grid.add(new Label("Descrição:"), 0, row);
         grid.add(descriptionField, 1, row++);
         grid.add(checkoutBox, 1, row++);
         grid.add(previewCaption, 0, row);
         grid.add(preview, 1, row++);
+        grid.add(new Label("Validação:"), 0, row);
+        grid.add(validation, 1, row++);
         grid.add(convention, 1, row);
 
         VBox content = new VBox(grid);
         dialog.getDialogPane().setContent(content);
-        dialog.getDialogPane().setMinWidth(580);
+        dialog.getDialogPane().setMinWidth(620);
         UiUtils.applyStyleTo(dialog);
 
         dialog.setOnShown(e -> {
             Button button = (Button) dialog.getDialogPane().lookupButton(create);
             if (button != null) {
                 button.disableProperty().bind(valid.not());
-                UiUtils.tooltip(button, "Cria a branch com o nome mostrado no rótulo de prévia.");
+                UiUtils.tooltip(button, "Cria a branch com o nome validado mostrado na prévia.");
             }
             UiUtils.tooltip(dialog.getDialogPane(), ButtonType.CANCEL, "Cancela a criação da branch.");
             descriptionField.requestFocus();
@@ -137,7 +170,8 @@ public final class BranchDialog {
 
         dialog.setResultConverter(button -> {
             if (button == create && valid.get()) {
-                return new Result(preview.getText(), checkoutBox.isSelected());
+                return new Result(preview.getText(), BranchType.slugify(developerField.getText()),
+                        typeBox.getValue(), checkoutBox.isSelected());
             }
             return null;
         });
@@ -154,11 +188,12 @@ public final class BranchDialog {
             if (empty || item == null) {
                 setText(null);
                 setStyle("");
+                setTooltip(null);
                 return;
             }
-            String prefix = item.getPrefix().isEmpty() ? "outro" : item.getPrefix();
-            setText(prefix + "  —  " + item.getLabel());
+            setText(item.getPrefix() + "  —  " + item.getLabel());
             setStyle("-fx-text-fill: " + item.getColor() + ";");
+            setTooltip(new javafx.scene.control.Tooltip(item.getDescription()));
         }
     }
 }

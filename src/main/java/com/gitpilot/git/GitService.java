@@ -28,7 +28,7 @@ public class GitService {
     private static final char FIELD = '\u001f';
     private static final char RECORD = '\u001e';
     private static final String LOG_FORMAT =
-            "%H%x1f%h%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1f%b%x1e";
+            "%H%x1f%h%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1f%b%x1f%D%x1e";
     private static final String REF_FORMAT =
             "%(refname)%1f%(refname:short)%1f%(objectname:short)%1f%(upstream:short)%1f%(HEAD)"
                     + "%1f%(committerdate:iso-strict)%1f%(contents:subject)";
@@ -406,6 +406,9 @@ public class GitService {
         }
         c.setSubject(f[6]);
         c.setBody(f[7]);
+        if (f.length > 8) {
+            c.setDecorations(f[8]);
+        }
         return c;
     }
 

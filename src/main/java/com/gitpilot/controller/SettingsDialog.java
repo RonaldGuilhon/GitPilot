@@ -44,6 +44,10 @@ public final class SettingsDialog {
 
         TextField nameField = new TextField(settings.getGitUserName());
         TextField emailField = new TextField(settings.getGitUserEmail());
+        TextField developerField = new TextField(settings.getBranchDeveloper());
+        UiUtils.tooltip(developerField,
+                "Usuário usado no início do nome das branches (ex.: rsimplicio). "
+                        + "Se vazio, o nome do Git é usado como sugestão.");
         TextField projectsField = new TextField(settings.getDefaultProjectsDir());
         TextField gitField = new TextField(settings.getGitExecutable());
         ComboBox<String> themeBox = new ComboBox<>();
@@ -96,6 +100,8 @@ public final class SettingsDialog {
         grid.add(nameField, 1, row++);
         grid.add(new Label("E-mail do Git (user.email)"), 0, row);
         grid.add(emailField, 1, row++);
+        grid.add(new Label("Usuário para branches (Gitea)"), 0, row);
+        grid.add(developerField, 1, row++);
         grid.add(new Label("Diretório padrão dos projetos"), 0, row);
         grid.add(projectsBox, 1, row++);
         grid.add(new Label("Executável do Git"), 0, row);
@@ -139,6 +145,7 @@ public final class SettingsDialog {
 
         settings.setGitUserName(nameField.getText().trim());
         settings.setGitUserEmail(emailField.getText().trim());
+        settings.setBranchDeveloper(com.gitpilot.model.BranchType.slugify(developerField.getText()));
         settings.setDefaultProjectsDir(projectsField.getText().trim());
         settings.setGitExecutable(executable);
         settings.setTheme(themeBox.getSelectionModel().getSelectedItem());

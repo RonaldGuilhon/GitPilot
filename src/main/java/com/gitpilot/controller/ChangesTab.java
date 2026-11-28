@@ -1,5 +1,6 @@
 package com.gitpilot.controller;
 
+import com.gitpilot.model.BranchType;
 import com.gitpilot.model.RepositoryStatus;
 import com.gitpilot.model.StatusEntry;
 import com.gitpilot.service.AppContext;
@@ -12,6 +13,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -43,6 +45,8 @@ public class ChangesTab {
     private final Label summaryLabel = new Label();
     private final Label conflictLabel = new Label();
     private final Label authorLabel = new Label();
+    private final ComboBox<BranchType> commitTypeBox = new ComboBox<>();
+    private final Label commitHint = new Label();
     private final Button commitButton = new Button("Criar commit");
 
     public ChangesTab(AppContext context, WorkspaceService workspace) {
@@ -96,15 +100,35 @@ public class ChangesTab {
         SplitPane split = new SplitPane(left, diffView);
         split.setDividerPositions(0.38);
 
-        messageArea.setPromptText("Mensagem do commit (Ctrl + Enter para criar)");
+        messageArea.setPromptText("Descrição do commit (ex.: adiciona filtro por período) — "
+                + "o prefixo é aplicado automaticamente. Ctrl + Enter cria o commit.");
         messageArea.setPrefRowCount(2);
         messageArea.setWrapText(true);
+        UiUtils.tooltip(messageArea,
+                "Escreva apenas a descrição. O tipo selecionado é adicionado como prefixo "
+                        + "(ex.: feat: adiciona filtro por período).");
         messageArea.setOnKeyPressed(e -> {
             if ((e.isControlDown() || e.isMetaDown()) && e.getCode() == KeyCode.ENTER) {
                 doCommit();
                 e.consume();
             }
         });
+
+        commitTypeBox.getItems().addAll(BranchType.creatable());
+        commitTypeBox.getItems().add(BranchType.OTHER);
+        commitTypeBox.getSelectionModel().select(BranchType.FEAT);
+        commitTypeBox.setMaxWidth(170);
+        commitTypeBox.setOnAction(e -> refreshCommitHint());
+        UiUtils.tooltip(commitTypeBox,
+                "Tipo do commit, sugerido a partir da branch atual. "
+                        + "Será usado como prefixo: feat:, fix:, refactor:, perf: etc.");
+        commitHint.getStyleClass().add("hint-label");
+        refreshCommitTypeFromBranch();
+        workspace.branchLabelProperty().addListener((obs, old, value) -> refreshCommitTypeFromBranch());
+
+        HBox typeBar = new HBox(8, new Label("Tipo do commit:"), commitTypeBox, commitHint);
+        typeBar.setAlignment(Pos.CENTER_LEFT);
+        typeBar.setPadding(new Insets(2, 0, 0, 0));
 
         authorLabel.getStyleClass().add("hint-label");
         refreshAuthor();
@@ -119,7 +143,7 @@ public class ChangesTab {
         commitBar.setAlignment(Pos.CENTER_LEFT);
         commitBar.setPadding(new Insets(6, 0, 0, 0));
 
-        VBox bottom = new VBox(6, messageArea, commitBar);
+        VBox bottom = new VBox(6, typeBar, messageArea, commitBar);
         bottom.setPadding(new Insets(10, 12, 12, 12));
 
         root.setTop(toolbar);
@@ -231,14 +255,28 @@ public class ChangesTab {
         runGit("Descartar alterações", () -> context.getGitService().discard(dir(), selected));
     }
 
+    /** Sugere o tipo do commit a partir da branch ativa (ex.: rsimplicio/fix/x -> fix). */
+    private void refreshCommitTypeFromBranch() {
+        BranchType detected = BranchType.fromName(workspace.getBranchLabel());
+        commitTypeBox.getSelectionModel().select(detected.isCreatable() ? detected : BranchType.FEAT);
+        refreshCommitHint();
+    }
+
+    private void refreshCommitHint() {
+        BranchType type = commitTypeBox.getValue();
+        commitHint.setText(type == null || type == BranchType.OTHER
+                ? "Sem prefixo automático."
+                : "Será salvo como: " + type.getPrefix() + ": ...");
+    }
+
     private void doCommit() {
         File dir = dir();
         if (dir == null) {
             return;
         }
-        String message = messageArea.getText() == null ? "" : messageArea.getText().trim();
+        String message = BranchType.withCommitPrefix(commitTypeBox.getValue(), messageArea.getText());
         if (message.isEmpty()) {
-            UiUtils.warn("Commit", "Informe a mensagem do commit.");
+            UiUtils.warn("Commit", "Informe a descrição do commit.");
             return;
         }
         RepositoryStatus status = workspace.getStatus();

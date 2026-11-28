@@ -820,6 +820,8 @@ public class MainController {
                 () -> {
                     if (tabPane.getSelectionModel().getSelectedItem() == activityTabPane) {
                         activityTab.focusFilter();
+                    } else if (tabPane.getSelectionModel().getSelectedItem() == historyTabPane) {
+                        historyTab.focusFilter();
                     } else {
                         searchField.requestFocus();
                         searchField.selectAll();

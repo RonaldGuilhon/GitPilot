@@ -26,7 +26,7 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 | --- | --- |
 | **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir a pasta, atualizar |
 | **Alterações** | Ver diff, preparar/despreparar arquivos, descartar alterações, criar commit com `Ctrl + Enter` |
-| **Histórico** | Procurar commits, comparar dois commits, ver diff completo |
+| **Histórico** | Ver hash, tipo, mensagem, autor, data relativa e branch; filtrar, comparar commits e ver diff |
 | **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito |
 | **Tags** | Criar tags anotadas ou leves, fazer checkout, excluir |
 | **Remotes** | Adicionar, editar URL e remover |
@@ -39,7 +39,7 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 
 | Atalho | Ação |
 | --- | --- |
-| `Ctrl + F` | Buscar repositório na lateral (ou filtrar a aba Atividade) |
+| `Ctrl + F` | Buscar repositório (ou filtrar Atividade/Histórico, conforme a aba) |
 | `Ctrl + Shift + A` | Adicionar repositório existente |
 | `Ctrl + Shift + C` | Clonar repositório |
 | `F5` | Atualizar status, branches e histórico |
@@ -54,40 +54,80 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 
 Dica: ao abrir a aba **Alterações**, o campo de mensagem de commit já recebe o foco.
 
-## Convenção de branches
+## Histórico de commits (estilo Gitea)
 
-O botão **Nova branch guiada** (aba Branches) monta o nome automaticamente a partir de:
+A aba **Histórico** mostra, para cada commit:
+
+- **Hash** abreviado (clique para copiar o hash completo).
+- **Tipo** extraído do prefixo da mensagem (`feat`, `fix`, `refactor`, ...), com cor.
+- **Mensagem** (descrição sem o prefixo; o texto completo aparece no tooltip e no painel lateral).
+- **Autor**, **Atualizado** em data relativa (`agora`, `há 5 min`, `ontem`, `há 3 dias`) e **Branch**.
+- Painel lateral com hash completo, autor/e-mail, data relativa e absoluta, branch e mensagem completa.
+
+Use o campo no topo para filtrar por hash, mensagem, autor ou branch (sem acentos). `Ctrl + F`
+foca esse campo quando a aba Histórico está ativa. Também é possível comparar dois commits e
+abrir o diff completo ou o diff de um arquivo.
+
+## Convenção de branches (padrão Gitea da empresa)
+
+O botão **Nova branch guiada** (aba Branches) oferece três campos e monta o nome automaticamente:
 
 ```
-tipo/numero-chamado-descricao
+desenvolvedor/tipo/descricao
 ```
 
-Exemplos: `feature/123-controle-bios`, `bugfix/456-filtro-fpy`, `hotfix/789-erro-login`.
-A descrição é normalizada (sem acentos, espaços viram hífens) e você pode ver o nome final antes de criar.
+Exemplos: `rsimplicio/feat/relatorio-rejeito-mensal-attrition`,
+`ronald/fix/consulta-etiqueta`, `ronald/refactor/relatorio-fpy`.
 
-| Categoria | Finalidade | Tipo |
+- **Desenvolvedor:** preenchido automaticamente com o usuário configurado em
+  **Configurações → Usuário para branches (Gitea)** (ou com o nome do Git). O valor digitado é lembrado.
+- **Tipo:** selecionado em uma lista; a descrição de cada tipo aparece ao passar o mouse.
+- **Descrição:** normalizada automaticamente (sem acentos, espaços viram hífens).
+
+O diálogo mostra uma **prévia** e **valida** o nome: o botão só é habilitado quando o padrão
+`desenvolvedor/tipo/descricao` é respeitado.
+
+| Tipo | Significado | Quando usar |
 | --- | --- | --- |
-| `main` | Código estável de produção | permanente |
-| `develop` | Integração de novas funcionalidades | permanente |
-| `feature/` | Nova funcionalidade | temporária |
-| `bugfix/` | Correção de defeito | temporária |
-| `hotfix/` | Correção urgente em produção | temporária |
-| `release/` | Preparação de versão | temporária |
-| `support/` | Manutenção de versão antiga | temporária |
-| `refactor/` | Refatoração de código | temporária |
-| `test/` | Testes | temporária |
-| `docs/` | Documentação | temporária |
-| `chore/` | Manutenção e tarefas técnicas | temporária |
-| `perf/` | Melhoria de desempenho | temporária |
+| `feat` | Feature | Criar uma nova funcionalidade |
+| `fix` | Fix | Corrigir um erro ou defeito |
+| `hotfix` | Hotfix | Corrigir problema urgente em produção |
+| `refactor` | Refactoring | Melhorar estrutura sem alterar comportamento |
+| `test` | Test | Criar ou modificar testes |
+| `docs` | Documentation | Alterar documentação |
+| `chore` | Chore | Tarefas técnicas e manutenção |
+| `perf` | Performance | Melhorar desempenho |
+| `style` | Style | Ajustes de formatação e estilo |
+| `release` | Release | Preparar versão para publicação |
 
-O GitPilot identifica o tipo pelo prefixo e destaca a categoria com cor na tabela de branches,
-no seletor do cabeçalho e na legenda da aba Branches. Branches remotas como `origin/feature/123-x`
-também são reconhecidas. `main` e `develop` são permanentes; as demais normalmente são temporárias.
+`main` e `develop` são branches **permanentes** e não usam esse prefixo. As demais são temporárias.
+
+A tabela de branches mostra a **categoria** colorida, o tipo local/remoto e uma coluna **Padrão**
+que aponta branches fora da convenção. Branches remotas como `origin/rsimplicio/fix/x` também
+são reconhecidas. Renomear uma branch fora do padrão pede confirmação.
+
+## Mensagens de commit
+
+A aba **Alterações** tem um seletor **Tipo do commit**, sugerido automaticamente a partir da
+branch ativa (`rsimplicio/fix/x` sugere `fix`). Escreva apenas a descrição: o GitPilot aplica
+o prefixo no formato Conventional Commits.
+
+```
+feat: adiciona filtro por período no relatório
+fix: corrige cálculo do FPY
+refactor: simplifica consulta de etiquetas
+perf: otimiza carregamento das ordens
+docs: atualiza documentação da aplicação
+```
+
+Se você já digitar um prefixo (por exemplo `fix: ...`), ele é mantido. Escolha **Sem prefixo**
+para mensagens especiais, como merges.
 
 ## Configurações
 
-Em **Configurações** você ajusta nome/e-mail do Git, diretório padrão dos projetos,
-caminho do executável `git`, tema, tamanho do histórico e confirmação para operações destrutivas.
+Em **Configurações** você ajusta nome/e-mail do Git, usuário usado nas branches (Gitea),
+diretório padrão dos projetos, caminho do executável `git`, tema, tamanho do histórico e
+confirmação para operações destrutivas.
 O tema também pode ser alternado instantaneamente pelo botão na lateral ou por `Ctrl + T`.
 
 Os dados (`gitpilot.db`), preferências e registro de atividades ficam em `%APPDATA%\GitPilot`.

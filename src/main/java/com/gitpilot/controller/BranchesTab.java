@@ -66,6 +66,12 @@ public class BranchesTab {
         upstreamCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getUpstream()));
         upstreamCol.setPrefWidth(200);
 
+        TableColumn<BranchInfo, String> patternCol = new TableColumn<>("Padrão");
+        patternCol.setCellValueFactory(d -> new SimpleStringProperty(
+                BranchType.isCompliant(d.getValue().getName()) ? "OK" : "Fora do padrão"));
+        patternCol.setCellFactory(column -> new PatternCell());
+        patternCol.setPrefWidth(120);
+
         TableColumn<BranchInfo, String> syncCol = new TableColumn<>("Sincronização");
         syncCol.setCellValueFactory(d -> new SimpleStringProperty(syncText(d.getValue())));
         syncCol.setPrefWidth(140);
@@ -73,13 +79,14 @@ public class BranchesTab {
         table.getColumns().add(nameCol);
         table.getColumns().add(categoryCol);
         table.getColumns().add(typeCol);
+        table.getColumns().add(patternCol);
         table.getColumns().add(currentCol);
         table.getColumns().add(upstreamCol);
         table.getColumns().add(syncCol);
 
         Button newBranch = new Button("Nova branch guiada");
         UiUtils.tooltip(newBranch,
-                "Escolha o tipo, informe o chamado e a descrição; o nome tipo/numero-descricao é montado automaticamente.");
+                "Monta e valida o nome desenvolvedor/tipo/descricao, no padrão usado no Gitea da empresa.");
         newBranch.setOnAction(e -> createBranch());
         Button checkout = new Button("Alternar");
         UiUtils.tooltip(checkout,
@@ -141,7 +148,8 @@ public class BranchesTab {
 
     /** Legenda colorida dos tipos reconhecidos pelo GitPilot. */
     private Node buildLegend() {
-        Label caption = new Label("Categorias reconhecidas (main e develop são permanentes):");
+        Label caption = new Label("Padrão da empresa: desenvolvedor/tipo/descricao  •  "
+                + "categorias reconhecidas (main e develop são permanentes):");
         caption.getStyleClass().add("hint-label");
 
         FlowPane chips = new FlowPane(8, 6);
@@ -186,13 +194,18 @@ public class BranchesTab {
         if (dir == null) {
             return;
         }
+        String developer = context.getSettings().getBranchDeveloper();
+        if (developer == null || developer.isEmpty()) {
+            developer = context.getSettings().getGitUserName();
+        }
         javafx.stage.Window owner = root.getScene() == null ? null : root.getScene().getWindow();
-        Optional<BranchDialog.Result> result = BranchDialog.show(owner);
+        Optional<BranchDialog.Result> result = BranchDialog.show(owner, developer);
         if (!result.isPresent()) {
             return;
         }
         String branchName = result.get().getName();
         boolean checkout = result.get().isCheckout();
+        context.rememberDeveloper(result.get().getDeveloper());
         workspace.runOperation("Criação de branch",
                 () -> context.getGitService().createBranch(dir, branchName, checkout, null));
     }
@@ -260,6 +273,12 @@ public class BranchesTab {
             return;
         }
         String newName = name.get().trim();
+        if (!BranchType.isCompliant(newName)
+                && !UiUtils.confirm("Renomear branch",
+                "O nome '" + newName + "' não segue o padrão desenvolvedor/tipo/descricao.\n"
+                        + "Deseja renomear mesmo assim?")) {
+            return;
+        }
         workspace.runOperation("Renomeação de branch",
                 () -> context.getGitService().renameBranch(dir, selected.getName(), newName));
     }
@@ -285,6 +304,28 @@ public class BranchesTab {
         }
         workspace.runOperation("Exclusão de branch",
                 () -> context.getGitService().deleteBranch(dir, selected.getName(), false));
+    }
+
+    /** Célula que informa se a branch segue a convenção da empresa. */
+    private static final class PatternCell extends TableCell<BranchInfo, String> {
+        @Override
+        protected void updateItem(String value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null || getTableRow() == null || getTableRow().getItem() == null) {
+                setText(null);
+                setStyle("");
+                setTooltip(null);
+                return;
+            }
+            BranchInfo branch = (BranchInfo) getTableRow().getItem();
+            boolean ok = BranchType.isCompliant(branch.getName());
+            setText(ok ? "OK" : "Fora do padrão");
+            setStyle("-fx-text-fill: " + (ok ? "#4caf50" : "#f2545b") + ";");
+            setTooltip(new Tooltip(ok
+                    ? "Nome conforme a convenção: desenvolvedor/tipo/descricao (ou branch permanente)."
+                    : "Nome fora da convenção. Use desenvolvedor/tipo/descricao, "
+                            + "por exemplo rsimplicio/feat/relatorio-fpy."));
+        }
     }
 
     /** Célula que identifica visualmente a categoria da branch. */

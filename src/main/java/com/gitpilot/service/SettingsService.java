@@ -19,6 +19,7 @@ public class SettingsService {
     public static final String KEY_CONFIRM_DESTRUCTIVE = "app.confirm.destructive";
     public static final String KEY_HISTORY_PAGE_SIZE = "app.history.pageSize";
     public static final String KEY_LAST_REPOSITORY = "app.last.repository";
+    public static final String KEY_BRANCH_DEVELOPER = "app.branch.developer";
 
     private final SettingsDao dao;
     private final GitService git;
@@ -39,6 +40,7 @@ public class SettingsService {
         s.setConfirmDestructive(!"false".equalsIgnoreCase(valueOr(map, KEY_CONFIRM_DESTRUCTIVE, "true")));
         s.setHistoryPageSize(parseInt(valueOr(map, KEY_HISTORY_PAGE_SIZE, "200"), 200));
         s.setLastRepositoryPath(valueOr(map, KEY_LAST_REPOSITORY, ""));
+        s.setBranchDeveloper(valueOr(map, KEY_BRANCH_DEVELOPER, ""));
 
         // Se não houver nome/e-mail salvos, utiliza a configuração global do Git
         if (s.getGitUserName().isEmpty()) {
@@ -60,6 +62,7 @@ public class SettingsService {
         dao.put(KEY_CONFIRM_DESTRUCTIVE, String.valueOf(s.isConfirmDestructive()));
         dao.put(KEY_HISTORY_PAGE_SIZE, String.valueOf(s.getHistoryPageSize()));
         dao.put(KEY_LAST_REPOSITORY, nz(s.getLastRepositoryPath()));
+        dao.put(KEY_BRANCH_DEVELOPER, nz(s.getBranchDeveloper()));
 
         // Aplica nome/e-mail na configuração global do Git (usado nos commits)
         if (!s.getGitUserName().isEmpty()) {
@@ -74,6 +77,11 @@ public class SettingsService {
     /** Persiste apenas o último repositório aberto, sem reescrever as demais preferências. */
     public void saveLastRepository(String path) {
         dao.put(KEY_LAST_REPOSITORY, nz(path));
+    }
+
+    /** Persiste apenas o usuário usado no prefixo das branches. */
+    public void saveBranchDeveloper(String developer) {
+        dao.put(KEY_BRANCH_DEVELOPER, nz(developer));
     }
 
     private String defaultProjectsDir() {
