@@ -1,7 +1,9 @@
 /*
- * GitPilot - tema claro
- * Redefine a mesma paleta de "looked-up colors" usada pelo tema escuro.
+ * GitPilot - tema claro.
+ * Reaproveita as regras de componentes do tema escuro e redefine apenas a paleta.
+ * O @import vem primeiro para que estas cores tenham precedência.
  */
+@import "dark-theme.css";
 
 .root {
     -gp-bg: #f5f6f8;
@@ -39,9 +41,10 @@
     -fx-font-size: 12.5px;
 }
 
+/* No tema claro a seleção é clara: o texto precisa ser escuro. */
 .list-cell:filled:selected,
 .table-row-cell:selected {
-    -fx-text-fill: #ffffff;
+    -fx-text-fill: #102a54;
 }
 
 .brand {

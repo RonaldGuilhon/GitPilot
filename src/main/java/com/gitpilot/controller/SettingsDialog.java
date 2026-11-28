@@ -53,8 +53,10 @@ public final class SettingsDialog {
         TextField gitField = new TextField(settings.getGitExecutable());
         ComboBox<String> themeBox = new ComboBox<>();
         PopupFixer.watchComboBox(themeBox);
-        themeBox.getItems().addAll("dark", "light");
-        themeBox.getSelectionModel().select(settings.getTheme());
+        themeBox.getItems().addAll("Escuro", "Claro");
+        themeBox.getSelectionModel().select(
+                "light".equals(settings.getTheme()) ? "Claro" : "Escuro");
+        themeBox.setMaxWidth(Double.MAX_VALUE);
         CheckBox confirmBox = new CheckBox("Solicitar confirmacao antes de operações destrutivas");
         confirmBox.setSelected(settings.isConfirmDestructive());
         TextField historyField = new TextField(String.valueOf(settings.getHistoryPageSize()));
@@ -119,6 +121,8 @@ public final class SettingsDialog {
         dialog.getDialogPane().setMinWidth(620);
         UiUtils.applyStyleTo(dialog);
         dialog.setOnShown(e -> {
+            UiUtils.setTooltip(themeBox, "Escolha o tema da interface: Escuro ou Claro. "
+                    + "A alteração é aplicada ao salvar.");
             UiUtils.tooltip(dialog.getDialogPane(), save, "Salva as preferências e aplica as alterações.");
             UiUtils.tooltip(dialog.getDialogPane(), ButtonType.CANCEL, "Fecha sem salvar alterações.");
         });
@@ -150,7 +154,8 @@ public final class SettingsDialog {
         settings.setBranchDeveloper(com.gitpilot.model.BranchType.slugify(developerField.getText()));
         settings.setDefaultProjectsDir(projectsField.getText().trim());
         settings.setGitExecutable(executable);
-        settings.setTheme(themeBox.getSelectionModel().getSelectedItem());
+        settings.setTheme("Claro".equals(themeBox.getSelectionModel().getSelectedItem())
+                ? "light" : "dark");
         settings.setConfirmDestructive(confirmBox.isSelected());
         settings.setHistoryPageSize(parseInt(historyField.getText(), settings.getHistoryPageSize()));
         context.saveSettings(settings);

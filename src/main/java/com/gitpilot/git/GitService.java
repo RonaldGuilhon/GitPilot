@@ -31,9 +31,9 @@ public class GitService {
             "%H%x1f%h%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1f%b%x1f%D%x1e";
     private static final String REF_FORMAT =
             "%(refname)%1f%(refname:short)%1f%(objectname:short)%1f%(upstream:short)%1f%(HEAD)"
-                    + "%1f%(committerdate:iso-strict)%1f%(contents:subject)";
+                    + "%1f%(committerdate:iso-strict)%1f%(contents:subject)%1e";
     private static final String TAG_FORMAT =
-            "%(refname:short)%1f%(objecttype)%1f%(objectname:short)%1f%(subject)%1f%(taggername)";
+            "%(refname:short)%1f%(objecttype)%1f%(objectname:short)%1f%(subject)%1f%(taggername)%1e";
 
     private volatile String gitExecutable = "git";
 

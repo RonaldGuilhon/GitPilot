@@ -87,7 +87,6 @@ public class MainController {
     private final DashboardTab dashboardTab;
     private final ActivityTab activityTab;
 
-    private final Button themeButton = new Button();
     private Tab dashboardTabPane;
     private Tab changesTabPane;
     private Tab historyTabPane;
@@ -129,7 +128,6 @@ public class MainController {
         restoreLastRepository();
         dashboardTab.refresh();
         activityTab.refresh();
-        updateThemeButton();
         if (stage.getScene() != null) {
             installShortcuts(stage.getScene());
         }
@@ -210,11 +208,6 @@ public class MainController {
         UiUtils.tooltip(cloneButton, "Clonar repositório remoto (Ctrl + Shift + C)");
         cloneButton.setOnAction(e -> cloneRepository());
 
-        UiUtils.tooltip(themeButton, "Alternar tema claro/escuro (Ctrl + T)");
-        themeButton.getStyleClass().add("sidebar-action");
-        themeButton.setMaxWidth(Double.MAX_VALUE);
-        themeButton.setOnAction(e -> toggleTheme());
-
         Button helpButton = new Button("Atalhos de teclado");
         helpButton.getStyleClass().add("sidebar-action");
         helpButton.setMaxWidth(Double.MAX_VALUE);
@@ -229,7 +222,7 @@ public class MainController {
 
         VBox sidebar = new VBox(brand, version, dashboard,
                 sectionLabel("Repositórios"), searchBox, allList,
-                addButton, cloneButton, themeButton, helpButton, settingsButton);
+                addButton, cloneButton, helpButton, settingsButton);
         sidebar.getStyleClass().add("sidebar");
         sidebar.setSpacing(6);
         sidebar.setPadding(new Insets(14, 12, 14, 12));
@@ -757,15 +750,6 @@ public class MainController {
         context.getSettings().setTheme(next);
         context.saveSettings(context.getSettings());
         applyTheme(next);
-        updateThemeButton();
-    }
-
-    private void updateThemeButton() {
-        boolean dark = !"light".equals(context.getSettings().getTheme());
-        themeButton.setText(dark ? "☀  Tema claro" : "☾  Tema escuro");
-        UiUtils.tooltip(themeButton, dark
-                ? "Alternar para o tema claro (Ctrl + T)"
-                : "Alternar para o tema escuro (Ctrl + T)");
     }
 
     /** Registra atalhos globais para tornar as ações mais rápidas e previsíveis. */
@@ -822,7 +806,6 @@ public class MainController {
         if (!previousTheme.equals(newTheme)) {
             applyTheme(newTheme);
         }
-        updateThemeButton();
         workspace.refreshAll();
     }
 

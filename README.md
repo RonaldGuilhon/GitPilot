@@ -145,9 +145,9 @@ para mensagens especiais, como merges.
 ## Configurações
 
 Em **Configurações** você ajusta nome/e-mail do Git, usuário usado nas branches (Gitea),
-diretório padrão dos projetos, caminho do executável `git`, tema, tamanho do histórico e
-confirmação para operações destrutivas.
-O tema também pode ser alternado instantaneamente pelo botão na lateral ou por `Ctrl + T`.
+diretório padrão dos projetos, caminho do executável `git`, **tema (Escuro ou Claro)**,
+tamanho do histórico e confirmação para operações destrutivas.
+O tema selecionado é aplicado ao salvar. Também é possível alternar rapidamente por `Ctrl + T`.
 
 Os dados (`gitpilot.db`), preferências e registro de atividades ficam em `%APPDATA%\GitPilot`.
 Para começar do zero, apague essa pasta.
