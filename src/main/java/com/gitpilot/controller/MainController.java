@@ -77,7 +77,6 @@ public class MainController {
     private final Label pathLabel = new Label("");
     private final Label syncLabel = new Label("");
     private final ComboBox<BranchInfo> branchCombo = new ComboBox<>();
-    private final ProgressIndicator busyIndicator = new ProgressIndicator();
     private final ProgressIndicator busyIndicatorTop = new ProgressIndicator();
 
     private final ChangesTab changesTab;
@@ -228,17 +227,9 @@ public class MainController {
         UiUtils.tooltip(settingsButton, "Abrir configurações (Ctrl + ,)");
         settingsButton.setOnAction(e -> openSettings());
 
-        busyIndicator.setMaxSize(20, 20);
-        busyIndicator.visibleProperty().bind(workspace.busyProperty());
-        HBox busyBox = new HBox(8, busyIndicator, new Label("Processando..."));
-        busyBox.setAlignment(Pos.CENTER_LEFT);
-        busyBox.setPadding(new Insets(4, 0, 4, 0));
-        busyBox.visibleProperty().bind(workspace.busyProperty());
-        busyBox.managedProperty().bind(workspace.busyProperty());
-
         VBox sidebar = new VBox(brand, version, dashboard,
                 sectionLabel("Repositórios"), searchBox, allList,
-                addButton, cloneButton, busyBox, themeButton, helpButton, settingsButton);
+                addButton, cloneButton, themeButton, helpButton, settingsButton);
         sidebar.getStyleClass().add("sidebar");
         sidebar.setSpacing(6);
         sidebar.setPadding(new Insets(14, 12, 14, 12));
@@ -518,7 +509,13 @@ public class MainController {
         busyIndicatorTop.setMaxSize(18, 18);
         busyIndicatorTop.visibleProperty().bind(workspace.busyProperty());
 
-        HBox actions = new HBox(8, fetch, pull, push, openFolder, refresh, busyIndicatorTop);
+        // Espaço reservado: o status aparece junto dos botões sem deslocar a interface.
+        HBox busyStatus = new HBox(6, busyIndicatorTop, new Label("Processando..."));
+        busyStatus.setAlignment(Pos.CENTER_LEFT);
+        busyStatus.setPrefWidth(120);
+        busyStatus.visibleProperty().bind(workspace.busyProperty());
+
+        HBox actions = new HBox(8, fetch, pull, push, openFolder, refresh, busyStatus);
         actions.setAlignment(Pos.CENTER_LEFT);
 
         Region spacer = new Region();
