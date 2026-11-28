@@ -27,7 +27,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Painel inicial com indicadores gerais dos repositorios cadastrados.
+ * Painel inicial com indicadores gerais dos repositórios cadastrados.
  */
 public class DashboardTab {
 
@@ -59,9 +59,9 @@ public class DashboardTab {
         cards.setVgap(14);
         cards.setPadding(new Insets(4, 16, 8, 16));
         cards.add(card("Projetos cadastrados", totalValue), 0, 0);
-        cards.add(card("Com alteracoes pendentes", pendingValue), 1, 0);
+        cards.add(card("Com alterações pendentes", pendingValue), 1, 0);
         cards.add(card("Sincronizados", syncedValue), 2, 0);
-        cards.add(card("Commits nao enviados", unpushedValue), 3, 0);
+        cards.add(card("Commits não enviados", unpushedValue), 3, 0);
 
         recentProjects.getStyleClass().add("dashboard-list");
         recentCommits.getStyleClass().add("dashboard-list");
@@ -149,7 +149,7 @@ public class DashboardTab {
                     data.commits.add(new RepoCommit(repo.getName(), c));
                 }
             } catch (RuntimeException ex) {
-                // repositorio invalido: ignora apenas este item
+                // repositório inválido: ignora apenas este item
             }
         }
         Collections.sort(data.commits, (a, b) -> parseDate(b.commit.getDate()).compareTo(parseDate(a.commit.getDate())));

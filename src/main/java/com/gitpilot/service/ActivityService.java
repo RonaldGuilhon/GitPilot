@@ -7,7 +7,7 @@ import com.gitpilot.repository.ActivityLogDao;
 import java.util.List;
 
 /**
- * Registro de auditoria das operacoes Git executadas.
+ * Registro de auditoria das operações Git executadas.
  */
 public class ActivityService {
 
@@ -28,7 +28,7 @@ public class ActivityService {
         try {
             dao.insert(entry);
         } catch (RuntimeException ignored) {
-            // auditoria nao deve interromper a operacao do usuario
+            // auditoria não deve interromper a operação do usuario
         }
     }
 

@@ -17,13 +17,13 @@ public class DatabaseManager implements AutoCloseable {
         try {
             Class.forName("org.sqlite.JDBC");
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("Driver SQLite nao encontrado.", e);
+            throw new IllegalStateException("Driver SQLite não encontrado.", e);
         }
         try {
             this.connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
             this.connection.setAutoCommit(true);
         } catch (SQLException e) {
-            throw new IllegalStateException("Nao foi possivel abrir o banco de dados: " + e.getMessage(), e);
+            throw new IllegalStateException("Não foi possível abrir o banco de dados: " + e.getMessage(), e);
         }
         createSchema();
     }

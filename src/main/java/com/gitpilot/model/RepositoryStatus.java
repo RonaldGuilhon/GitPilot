@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Estado consolidado do repositorio (branch atual, sincronizacao e alteracoes).
+ * Estado consolidado do repositório (branch atual, sincronização e alterações).
  */
 public class RepositoryStatus {
 

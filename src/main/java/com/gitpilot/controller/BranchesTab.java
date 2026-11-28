@@ -29,6 +29,7 @@ public class BranchesTab {
 
     private final BorderPane root = new BorderPane();
     private final TableView<BranchInfo> table = new TableView<>();
+    private final Button abortMerge = new Button("Abortar merge");
 
     public BranchesTab(AppContext context, WorkspaceService workspace) {
         this.context = context;
@@ -53,7 +54,7 @@ public class BranchesTab {
         upstreamCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getUpstream()));
         upstreamCol.setPrefWidth(200);
 
-        TableColumn<BranchInfo, String> syncCol = new TableColumn<>("Sincronizacao");
+        TableColumn<BranchInfo, String> syncCol = new TableColumn<>("Sincronização");
         syncCol.setCellValueFactory(d -> new SimpleStringProperty(syncText(d.getValue())));
         syncCol.setPrefWidth(140);
 
@@ -77,13 +78,41 @@ public class BranchesTab {
         Button refresh = new Button("Atualizar");
         refresh.setOnAction(e -> workspace.refreshAll());
 
-        HBox toolbar = new HBox(8, newBranch, checkout, merge, rename, delete, refresh);
+        abortMerge.getStyleClass().add("danger-button");
+        UiUtils.tooltip(abortMerge, "Cancelar o merge em andamento e voltar ao estado anterior");
+        abortMerge.setOnAction(e -> abortMerge());
+
+        HBox toolbar = new HBox(8, newBranch, checkout, merge, rename, delete,
+                abortMerge, refresh);
         toolbar.setPadding(new Insets(10, 12, 10, 12));
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
         root.setTop(toolbar);
         root.setCenter(table);
         root.getStyleClass().add("branches-pane");
+
+        workspace.statusProperty().addListener((obs, old, value) -> updateConflictState());
+        updateConflictState();
+    }
+
+    private void updateConflictState() {
+        com.gitpilot.model.RepositoryStatus status = workspace.getStatus();
+        boolean conflicts = status != null && status.hasConflicts();
+        abortMerge.setVisible(conflicts);
+        abortMerge.setManaged(conflicts);
+    }
+
+    private void abortMerge() {
+        File dir = dir();
+        if (dir == null) {
+            return;
+        }
+        if (!UiUtils.confirm("Abortar merge",
+                "Cancelar o merge em andamento?\nAs alterações não confirmadas do merge serão descartadas.")) {
+            return;
+        }
+        workspace.runOperation("Abortar merge",
+                () -> context.getGitService().mergeAbort(dir));
     }
 
     public Node getContent() {
@@ -118,8 +147,8 @@ public class BranchesTab {
         }
         String branchName = name.get().trim();
         boolean checkout = UiUtils.confirm("Nova branch",
-                "Fazer checkout da branch '" + branchName + "' apos criar?");
-        workspace.runOperation("Criacao de branch",
+                "Fazer checkout da branch '" + branchName + "' após criar?");
+        workspace.runOperation("Criação de branch",
                 () -> context.getGitService().createBranch(dir, branchName, checkout, null));
     }
 
@@ -131,7 +160,7 @@ public class BranchesTab {
             return;
         }
         if (selected.isCurrent()) {
-            UiUtils.info("Alternar branch", "A branch selecionada ja esta ativa.");
+            UiUtils.info("Alternar branch", "A branch selecionada já esta ativa.");
             return;
         }
         if (selected.isRemote()) {
@@ -157,7 +186,7 @@ public class BranchesTab {
             return;
         }
         if (selected.isCurrent()) {
-            UiUtils.warn("Merge", "A branch de origem nao pode ser a branch atual.");
+            UiUtils.warn("Merge", "A branch de origem não pode ser a branch atual.");
             return;
         }
         String source = selected.getName();
@@ -186,7 +215,7 @@ public class BranchesTab {
             return;
         }
         String newName = name.get().trim();
-        workspace.runOperation("Renomeacao de branch",
+        workspace.runOperation("Renomeação de branch",
                 () -> context.getGitService().renameBranch(dir, selected.getName(), newName));
     }
 
@@ -198,18 +227,18 @@ public class BranchesTab {
             return;
         }
         if (selected.isRemote()) {
-            UiUtils.warn("Excluir branch", "Branches remotas nao podem ser excluidas localmente.");
+            UiUtils.warn("Excluir branch", "Branches remotas não podem ser excluidas localmente.");
             return;
         }
         if (selected.isCurrent()) {
-            UiUtils.warn("Excluir branch", "Nao e possivel excluir a branch atual.");
+            UiUtils.warn("Excluir branch", "Não é possível excluir a branch atual.");
             return;
         }
         if (!UiUtils.confirm("Excluir branch",
                 "Excluir a branch local '" + selected.getName() + "'?")) {
             return;
         }
-        workspace.runOperation("Exclusao de branch",
+        workspace.runOperation("Exclusão de branch",
                 () -> context.getGitService().deleteBranch(dir, selected.getName(), false));
     }
 

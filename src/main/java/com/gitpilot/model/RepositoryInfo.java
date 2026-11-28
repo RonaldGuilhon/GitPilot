@@ -3,7 +3,7 @@ package com.gitpilot.model;
 import java.io.File;
 
 /**
- * Repositorio cadastrado na aplicacao.
+ * Repositório cadastrado na aplicacao.
  */
 public class RepositoryInfo {
 

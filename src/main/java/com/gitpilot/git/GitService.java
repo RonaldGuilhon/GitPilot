@@ -77,7 +77,7 @@ public class GitService {
             builder.environment().put("GCM_INTERACTIVE", "auto");
             process = builder.start();
         } catch (IOException e) {
-            throw new GitException("Nao foi possivel executar o Git ('" + gitExecutable
+            throw new GitException("Não foi possível executar o Git ('" + gitExecutable
                     + "'): " + e.getMessage(), e);
         }
 
@@ -122,7 +122,7 @@ public class GitService {
         if (directory == null || !directory.isDirectory()) {
             return false;
         }
-        // Detecta tambem repositorios cuja pasta de trabalho e o diretorio corrente
+        // Detecta também repositórios cuja pasta de trabalho e o diretório corrente
         GitResult r = run(directory, "rev-parse", "--is-inside-work-tree");
         if (r.isSuccess() && "true".equals(r.getStdout().trim())) {
             return true;
@@ -146,7 +146,7 @@ public class GitService {
     public RepositoryStatus status(File directory) {
         GitResult result = run(directory, "status", "--porcelain", "--branch", "-uall");
         if (!result.isSuccess()) {
-            throw new GitException("Nao foi possivel ler o status: " + result.message(), result);
+            throw new GitException("Não foi possível ler o status: " + result.message(), result);
         }
         RepositoryStatus status = new RepositoryStatus();
         for (String line : result.getStdout().split("\\r?\\n")) {
@@ -226,7 +226,7 @@ public class GitService {
         GitResult result = run(directory, "for-each-ref",
                 "--format=" + REF_FORMAT, "refs/heads", "refs/remotes");
         if (!result.isSuccess()) {
-            throw new GitException("Nao foi possivel listar branches: " + result.message(), result);
+            throw new GitException("Não foi possível listar branches: " + result.message(), result);
         }
         List<BranchInfo> list = new ArrayList<>();
         for (String record : splitRecords(result.getStdout())) {
@@ -260,7 +260,7 @@ public class GitService {
             }
             return a.getName().compareToIgnoreCase(c.getName());
         });
-        // Sincronizacao apenas da branch atual
+        // Sincronização apenas da branch atual
         RepositoryStatus status = status(directory);
         for (BranchInfo b : list) {
             if (b.isCurrent()) {
@@ -275,7 +275,7 @@ public class GitService {
         GitResult result = run(directory, "for-each-ref", "--format=" + TAG_FORMAT,
                 "--sort=-creatordate", "refs/tags");
         if (!result.isSuccess()) {
-            throw new GitException("Nao foi possivel listar tags: " + result.message(), result);
+            throw new GitException("Não foi possível listar tags: " + result.message(), result);
         }
         List<TagInfo> list = new ArrayList<>();
         for (String record : splitRecords(result.getStdout())) {
@@ -297,7 +297,7 @@ public class GitService {
     public List<RemoteInfo> remotes(File directory) {
         GitResult result = run(directory, "remote", "-v");
         if (!result.isSuccess()) {
-            throw new GitException("Nao foi possivel listar remotes: " + result.message(), result);
+            throw new GitException("Não foi possível listar remotes: " + result.message(), result);
         }
         List<RemoteInfo> list = new ArrayList<>();
         for (String line : result.getStdout().split("\\r?\\n")) {
@@ -350,7 +350,7 @@ public class GitService {
     }
 
     // ------------------------------------------------------------------
-    // Historico
+    // Histórico
     // ------------------------------------------------------------------
 
     public List<CommitInfo> log(File directory, int maxCount) {
@@ -369,11 +369,11 @@ public class GitService {
         GitResult result = run(directory, args);
         if (!result.isSuccess()) {
             String err = result.message();
-            // Repositorio sem nenhum commit ainda: retorna vazio em vez de erro
+            // Repositório sem nenhum commit ainda: retorna vazio em vez de erro
             if (err.contains("does not have any commits") || err.contains("unknown revision")) {
                 return new ArrayList<>();
             }
-            throw new GitException("Nao foi possivel ler o historico: " + err, result);
+            throw new GitException("Não foi possível ler o histórico: " + err, result);
         }
         List<CommitInfo> commits = new ArrayList<>();
         for (String record : splitRecords(result.getStdout())) {
@@ -419,7 +419,7 @@ public class GitService {
                     "-r", "-M", "--root", commit.getHash());
         }
         if (!result.isSuccess()) {
-            throw new GitException("Nao foi possivel listar arquivos do commit: " + result.message(), result);
+            throw new GitException("Não foi possível listar arquivos do commit: " + result.message(), result);
         }
         List<DiffEntry> entries = new ArrayList<>();
         for (String line : result.getStdout().split("\\r?\\n")) {
@@ -506,7 +506,7 @@ public class GitService {
             }
             return sb.toString();
         } catch (IOException e) {
-            return "Nao foi possivel ler o arquivo: " + e.getMessage();
+            return "Não foi possível ler o arquivo: " + e.getMessage();
         }
     }
 
@@ -526,7 +526,7 @@ public class GitService {
     }
 
     public void stageAll(File directory) {
-        runChecked(directory, "Stage de todas as alteracoes", "add", "-A");
+        runChecked(directory, "Stage de todas as alterações", "add", "-A");
     }
 
     public void unstage(File directory, List<String> paths) {
@@ -541,7 +541,7 @@ public class GitService {
         args.addAll(paths);
         GitResult r = run(directory, args);
         if (!r.isSuccess() && !hasCommits(directory)) {
-            // Em repositorio sem commits o reset HEAD falha: remove do index
+            // Em repositório sem commits o reset HEAD falha: remove do index
             List<String> rm = new ArrayList<>();
             rm.add("rm");
             rm.add("--cached");
@@ -565,13 +565,13 @@ public class GitService {
         }
     }
 
-    /** Descarta alteracoes em arquivos rastreados. Nunca exclui arquivos nao rastreados. */
+    /** Descarta alterações em arquivos rastreados. Nunca exclui arquivos não rastreados. */
     public void discard(File directory, List<StatusEntry> entries) {
         List<String> restore = new ArrayList<>();
         List<String> unstage = new ArrayList<>();
         for (StatusEntry e : entries) {
             if (e.isUntracked()) {
-                continue; // seguranca: nunca remove arquivo nao rastreado
+                continue; // segurança: nunca remove arquivo não rastreado
             }
             if (e.isStaged()) {
                 unstage.add(e.getPath());
@@ -588,7 +588,7 @@ public class GitService {
             args.add("checkout");
             args.add("--");
             args.addAll(restore);
-            runChecked(directory, "Descarte de alteracoes", args.toArray(new String[0]));
+            runChecked(directory, "Descarte de alterações", args.toArray(new String[0]));
         }
     }
 
@@ -605,21 +605,21 @@ public class GitService {
     }
 
     // ------------------------------------------------------------------
-    // Branches (operacoes)
+    // Branches (operações)
     // ------------------------------------------------------------------
 
     public void createBranch(File directory, String name, boolean checkout, String startPoint) {
         if (checkout) {
             if (startPoint == null || startPoint.isEmpty()) {
-                runChecked(directory, "Criacao de branch", "checkout", "-b", name);
+                runChecked(directory, "Criação de branch", "checkout", "-b", name);
             } else {
-                runChecked(directory, "Criacao de branch", "checkout", "-b", name, startPoint);
+                runChecked(directory, "Criação de branch", "checkout", "-b", name, startPoint);
             }
         } else {
             if (startPoint == null || startPoint.isEmpty()) {
-                runChecked(directory, "Criacao de branch", "branch", name);
+                runChecked(directory, "Criação de branch", "branch", name);
             } else {
-                runChecked(directory, "Criacao de branch", "branch", name, startPoint);
+                runChecked(directory, "Criação de branch", "branch", name, startPoint);
             }
         }
     }
@@ -629,12 +629,12 @@ public class GitService {
     }
 
     public void deleteBranch(File directory, String name, boolean force) {
-        runChecked(directory, "Exclusao de branch",
+        runChecked(directory, "Exclusão de branch",
                 "branch", force ? "-D" : "-d", name);
     }
 
     public void renameBranch(File directory, String oldName, String newName) {
-        runChecked(directory, "Renomeacao de branch", "branch", "-m", oldName, newName);
+        runChecked(directory, "Renomeação de branch", "branch", "-m", oldName, newName);
     }
 
     public void merge(File directory, String branch) {
@@ -642,11 +642,11 @@ public class GitService {
     }
 
     public void mergeAbort(File directory) {
-        run(directory, "merge", "--abort");
+        runChecked(directory, "Abortar merge", "merge", "--abort");
     }
 
     // ------------------------------------------------------------------
-    // Sincronizacao
+    // Sincronização
     // ------------------------------------------------------------------
 
     public void fetch(File directory, String remote) {
@@ -678,7 +678,7 @@ public class GitService {
     }
 
     // ------------------------------------------------------------------
-    // Remotes (operacoes)
+    // Remotes (operações)
     // ------------------------------------------------------------------
 
     public void addRemote(File directory, String name, String url) {
@@ -690,11 +690,11 @@ public class GitService {
     }
 
     public void setRemoteUrl(File directory, String name, String url) {
-        runChecked(directory, "Alteracao de URL do remote", "remote", "set-url", name, url);
+        runChecked(directory, "Alteração de URL do remote", "remote", "set-url", name, url);
     }
 
     // ------------------------------------------------------------------
-    // Tags (operacoes)
+    // Tags (operações)
     // ------------------------------------------------------------------
 
     public void createTag(File directory, String name, String message, String commitRef) {
@@ -711,11 +711,11 @@ public class GitService {
         if (commitRef != null && !commitRef.isEmpty()) {
             args.add(commitRef);
         }
-        runChecked(directory, "Criacao de tag", args.toArray(new String[0]));
+        runChecked(directory, "Criação de tag", args.toArray(new String[0]));
     }
 
     public void deleteTag(File directory, String name) {
-        runChecked(directory, "Exclusao de tag", "tag", "-d", name);
+        runChecked(directory, "Exclusão de tag", "tag", "-d", name);
     }
 
     // ------------------------------------------------------------------
@@ -734,7 +734,7 @@ public class GitService {
     }
 
     // ------------------------------------------------------------------
-    // Configuracao
+    // Configuração
     // ------------------------------------------------------------------
 
     public String configGet(File directory, String key) {
@@ -743,7 +743,7 @@ public class GitService {
     }
 
     public void configSetGlobal(String key, String value) {
-        runChecked(null, "Configuracao do Git", "config", "--global", key, value);
+        runChecked(null, "Configuração do Git", "config", "--global", key, value);
     }
 
     // ------------------------------------------------------------------

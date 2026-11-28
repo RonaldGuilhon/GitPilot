@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Commit do historico.
+ * Commit do histórico.
  */
 public class CommitInfo {
 

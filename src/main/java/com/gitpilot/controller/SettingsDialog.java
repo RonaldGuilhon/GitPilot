@@ -24,7 +24,7 @@ import java.io.File;
 import java.util.Optional;
 
 /**
- * Tela de configuracoes da aplicacao.
+ * Tela de configurações da aplicacao.
  */
 public final class SettingsDialog {
 
@@ -36,8 +36,8 @@ public final class SettingsDialog {
 
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(owner);
-        dialog.setTitle("Configuracoes do GitPilot");
-        dialog.setHeaderText("Preferencias da aplicacao e do Git");
+        dialog.setTitle("Configurações do GitPilot");
+        dialog.setHeaderText("Preferências da aplicacao e do Git");
 
         ButtonType save = new ButtonType("Salvar", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(save, ButtonType.CANCEL);
@@ -49,14 +49,14 @@ public final class SettingsDialog {
         ComboBox<String> themeBox = new ComboBox<>();
         themeBox.getItems().addAll("dark", "light");
         themeBox.getSelectionModel().select(settings.getTheme());
-        CheckBox confirmBox = new CheckBox("Solicitar confirmacao antes de operacoes destrutivas");
+        CheckBox confirmBox = new CheckBox("Solicitar confirmacao antes de operações destrutivas");
         confirmBox.setSelected(settings.isConfirmDestructive());
         TextField historyField = new TextField(String.valueOf(settings.getHistoryPageSize()));
 
         Button browseProjects = new Button("...");
         browseProjects.setOnAction(e -> {
             DirectoryChooser chooser = new DirectoryChooser();
-            chooser.setTitle("Diretorio padrao dos projetos");
+            chooser.setTitle("Diretório padrão dos projetos");
             File current = new File(projectsField.getText());
             if (current.isDirectory()) {
                 chooser.setInitialDirectory(current);
@@ -72,7 +72,7 @@ public final class SettingsDialog {
         Button browseGit = new Button("...");
         browseGit.setOnAction(e -> {
             javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-            chooser.setTitle("Executavel do Git");
+            chooser.setTitle("Executável do Git");
             File current = new File(gitField.getText());
             if (current.getParentFile() != null && current.getParentFile().isDirectory()) {
                 chooser.setInitialDirectory(current.getParentFile());
@@ -94,13 +94,13 @@ public final class SettingsDialog {
         grid.add(nameField, 1, row++);
         grid.add(new Label("E-mail do Git (user.email)"), 0, row);
         grid.add(emailField, 1, row++);
-        grid.add(new Label("Diretorio padrao dos projetos"), 0, row);
+        grid.add(new Label("Diretório padrão dos projetos"), 0, row);
         grid.add(projectsBox, 1, row++);
-        grid.add(new Label("Executavel do Git"), 0, row);
+        grid.add(new Label("Executável do Git"), 0, row);
         grid.add(gitBox, 1, row++);
         grid.add(new Label("Tema"), 0, row);
         grid.add(themeBox, 1, row++);
-        grid.add(new Label("Registros no historico"), 0, row);
+        grid.add(new Label("Registros no histórico"), 0, row);
         grid.add(historyField, 1, row++);
         grid.add(new Label(""), 0, row);
         grid.add(confirmBox, 1, row);
@@ -121,13 +121,13 @@ public final class SettingsDialog {
         try {
             version = probe.gitVersion();
         } catch (RuntimeException ex) {
-            UiUtils.error("Executavel do Git invalido",
-                    "Nao foi possivel executar '" + executable + "':\n" + ex.getMessage());
+            UiUtils.error("Executável do Git inválido",
+                    "Não foi possível executar '" + executable + "':\n" + ex.getMessage());
             return false;
         }
         if (version == null || !version.toLowerCase().contains("git")) {
-            UiUtils.error("Executavel do Git invalido",
-                    "O caminho informado nao parece ser o executavel do Git.");
+            UiUtils.error("Executável do Git inválido",
+                    "O caminho informado não parece ser o executável do Git.");
             return false;
         }
 

@@ -118,6 +118,45 @@
     -fx-background-color: -gp-panel-alt;
 }
 
+/* ---------------- Busca e estado inicial ---------------- */
+
+.repo-search {
+    -fx-prompt-text-fill: -gp-text-dim;
+}
+
+.clear-search {
+    -fx-padding: 2 8 2 8;
+    -fx-font-size: 14px;
+}
+
+.welcome-pane {
+    -fx-background-color: -gp-bg;
+    -fx-padding: 40;
+}
+
+.welcome-icon {
+    -fx-text-fill: -gp-accent;
+    -fx-font-size: 42px;
+}
+
+.welcome-title {
+    -fx-text-fill: -gp-text;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.welcome-text {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 13px;
+    -fx-text-alignment: center;
+}
+
+.shortcut-key {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-text-fill: -gp-accent;
+    -fx-font-weight: bold;
+}
+
 /* ---------------- Painel superior ---------------- */
 
 .repo-header {

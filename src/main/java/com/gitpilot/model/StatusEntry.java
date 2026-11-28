@@ -1,7 +1,7 @@
 package com.gitpilot.model;
 
 /**
- * Uma entrada de alteracao retornada por "git status --porcelain".
+ * Uma entrada de alteração retornada por "git status --porcelain".
  * X = estado no index (staged), Y = estado na arvore de trabalho.
  */
 public class StatusEntry {
@@ -10,7 +10,7 @@ public class StatusEntry {
         MODIFIED("Modificado"),
         ADDED("Adicionado"),
         DELETED("Excluido"),
-        UNTRACKED("Nao rastreado"),
+        UNTRACKED("Não rastreado"),
         RENAMED("Renomeado"),
         COPIED("Copiado"),
         CONFLICT("Conflito"),

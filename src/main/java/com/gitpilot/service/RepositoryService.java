@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Regras de negocio para cadastro e organizacao dos repositorios.
+ * Regras de negocio para cadastro e organizacao dos repositórios.
  */
 public class RepositoryService {
 
@@ -33,20 +33,20 @@ public class RepositoryService {
         return dao.findRecent(limit);
     }
 
-    /** Indica se o diretorio informado contem um repositorio Git. */
+    /** Indica se o diretório informado contem um repositório Git. */
     public boolean isGitRepository(File directory) {
         return git.isRepository(directory);
     }
 
     /**
-     * Cadastra um repositorio existente. Lanca IllegalArgumentException se o
-     * caminho nao for um repositorio Git valido.
+     * Cadastra um repositório existente. Lanca IllegalArgumentException se o
+     * caminho não for um repositório Git valido.
      */
     public RepositoryInfo add(File directory) {
         File root = git.isRepository(directory) ? git.repositoryRoot(directory) : null;
         if (root == null) {
             throw new IllegalArgumentException(
-                    "A pasta selecionada nao contem um repositorio Git:\n" + directory.getAbsolutePath());
+                    "A pasta selecionada não contem um repositório Git:\n" + directory.getAbsolutePath());
         }
         RepositoryInfo existing = dao.findByPath(root.getAbsolutePath());
         if (existing != null) {
@@ -60,7 +60,7 @@ public class RepositoryService {
         return repo;
     }
 
-    /** Remove o repositorio da lista. Nunca remove arquivos do disco. */
+    /** Remove o repositório da lista. Nunca remove arquivos do disco. */
     public void remove(RepositoryInfo repo) {
         dao.delete(repo.getId());
     }

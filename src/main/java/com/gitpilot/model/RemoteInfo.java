@@ -1,7 +1,7 @@
 package com.gitpilot.model;
 
 /**
- * Repositorio remoto configurado.
+ * Repositório remoto configurado.
  */
 public class RemoteInfo {
 

@@ -88,7 +88,7 @@ public class TagsTab {
     private void createTag() {
         File dir = dir();
         if (dir == null) {
-            UiUtils.warn("Nova tag", "Nenhum repositorio aberto.");
+            UiUtils.warn("Nova tag", "Nenhum repositório aberto.");
             return;
         }
         Map<String, String> initial = new LinkedHashMap<>();
@@ -96,7 +96,7 @@ public class TagsTab {
         initial.put("Mensagem (opcional, cria tag anotada)", "");
         initial.put("Commit de referencia (vazio = HEAD)", "");
         Optional<Map<String, String>> result = FormDialog.show("Nova tag",
-                "Criar uma nova tag no repositorio", initial);
+                "Criar uma nova tag no repositório", initial);
         if (!result.isPresent()) {
             return;
         }
@@ -107,7 +107,7 @@ public class TagsTab {
         }
         String message = result.get().get("Mensagem (opcional, cria tag anotada)");
         String ref = result.get().get("Commit de referencia (vazio = HEAD)");
-        workspace.runOperation("Criacao de tag",
+        workspace.runOperation("Criação de tag",
                 () -> context.getGitService().createTag(dir, name, message, ref));
     }
 
@@ -120,7 +120,7 @@ public class TagsTab {
         }
         if (!UiUtils.confirm("Checkout de tag",
                 "Fazer checkout da tag '" + selected.getName() + "'?\n"
-                        + "O repositorio ficara em estado 'HEAD destacado'.")) {
+                        + "O repositório ficara em estado 'HEAD destacado'.")) {
             return;
         }
         workspace.runOperation("Checkout de tag",
@@ -139,7 +139,7 @@ public class TagsTab {
                 "Excluir a tag '" + selected.getName() + "'?")) {
             return;
         }
-        workspace.runOperation("Exclusao de tag",
+        workspace.runOperation("Exclusão de tag",
                 () -> context.getGitService().deleteTag(dir, selected.getName()));
     }
 

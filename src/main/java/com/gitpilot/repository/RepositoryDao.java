@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Persistencia dos repositorios cadastrados.
+ * Persistencia dos repositórios cadastrados.
  */
 public class RepositoryDao {
 
@@ -31,7 +31,7 @@ public class RepositoryDao {
                     list.add(map(rs));
                 }
             } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao listar repositorios: " + e.getMessage(), e);
+                throw new IllegalStateException("Falha ao listar repositórios: " + e.getMessage(), e);
             }
             return list;
         }
@@ -86,7 +86,7 @@ public class RepositoryDao {
                     }
                 }
             } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao buscar repositorio: " + e.getMessage(), e);
+                throw new IllegalStateException("Falha ao buscar repositório: " + e.getMessage(), e);
             }
             return null;
         }
@@ -109,7 +109,7 @@ public class RepositoryDao {
                     }
                 }
             } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao cadastrar repositorio: " + e.getMessage(), e);
+                throw new IllegalStateException("Falha ao cadastrar repositório: " + e.getMessage(), e);
             }
         }
     }
@@ -122,7 +122,7 @@ public class RepositoryDao {
                 ps.setInt(2, id);
                 ps.executeUpdate();
             } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao atualizar repositorio: " + e.getMessage(), e);
+                throw new IllegalStateException("Falha ao atualizar repositório: " + e.getMessage(), e);
             }
         }
     }
@@ -148,7 +148,7 @@ public class RepositoryDao {
                 ps.setInt(2, id);
                 ps.executeUpdate();
             } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao atualizar ultimo acesso: " + e.getMessage(), e);
+                throw new IllegalStateException("Falha ao atualizar último acesso: " + e.getMessage(), e);
             }
         }
     }
@@ -160,7 +160,7 @@ public class RepositoryDao {
                 ps.setInt(1, id);
                 ps.executeUpdate();
             } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao remover repositorio: " + e.getMessage(), e);
+                throw new IllegalStateException("Falha ao remover repositório: " + e.getMessage(), e);
             }
         }
     }

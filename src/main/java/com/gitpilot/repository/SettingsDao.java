@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Persistencia das preferencias (chave/valor).
+ * Persistencia das preferências (chave/valor).
  */
 public class SettingsDao {
 
@@ -27,7 +27,7 @@ public class SettingsDao {
                     map.put(rs.getString("key"), rs.getString("value"));
                 }
             } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao carregar configuracoes: " + e.getMessage(), e);
+                throw new IllegalStateException("Falha ao carregar configurações: " + e.getMessage(), e);
             }
             return map;
         }
@@ -42,7 +42,7 @@ public class SettingsDao {
                 ps.setString(2, value);
                 ps.executeUpdate();
             } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao salvar configuracao: " + e.getMessage(), e);
+                throw new IllegalStateException("Falha ao salvar configuração: " + e.getMessage(), e);
             }
         }
     }

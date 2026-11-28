@@ -3,7 +3,7 @@ package com.gitpilot.util;
 import java.io.File;
 
 /**
- * Caminhos de dados da aplicacao (pasta de configuracao e banco SQLite).
+ * Caminhos de dados da aplicacao (pasta de configuração e banco SQLite).
  */
 public final class AppPaths {
 

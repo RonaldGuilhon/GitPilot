@@ -1,7 +1,7 @@
 package com.gitpilot.model;
 
 /**
- * Registro de uma operacao Git executada (auditoria).
+ * Registro de uma operação Git executada (auditoria).
  */
 public class ActivityLogEntry {
 

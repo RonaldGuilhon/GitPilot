@@ -28,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Estado observavel do repositorio aberto. Centraliza a sincronizacao entre a
+ * Estado observavel do repositório aberto. Centraliza a sincronização entre a
  * camada Git (bloqueante) e a interface JavaFX.
  */
 public class WorkspaceService {
@@ -84,6 +84,10 @@ public class WorkspaceService {
         return branchLabel;
     }
 
+    public String getBranchLabel() {
+        return branchLabel.get();
+    }
+
     public StringProperty syncLabelProperty() {
         return syncLabel;
     }
@@ -117,7 +121,7 @@ public class WorkspaceService {
     }
 
     // ------------------------------------------------------------------
-    // Abertura / atualizacao
+    // Abertura / atualização
     // ------------------------------------------------------------------
 
     public void open(RepositoryInfo repository) {
@@ -150,11 +154,11 @@ public class WorkspaceService {
             }
             busy.set(false);
             clearAll();
-            UiUtils.error("Falha ao atualizar o repositorio", describe(error));
+            UiUtils.error("Falha ao atualizar o repositório", describe(error));
         });
     }
 
-    /** Atualiza somente o historico (mais leve apos um commit). */
+    /** Atualiza somente o histórico (mais leve após um commit). */
     public void refreshHistory() {
         final RepositoryInfo repo = currentRepository.get();
         if (repo == null) {
@@ -166,7 +170,7 @@ public class WorkspaceService {
                 commits.setAll(list);
             }
         }, error -> {
-            // historico vazio nao deve gerar alerta bloqueante
+            // histórico vazio não deve gerar alerta bloqueante
         });
     }
 
@@ -231,7 +235,7 @@ public class WorkspaceService {
     }
 
     // ------------------------------------------------------------------
-    // Execucao de operacoes com auditoria
+    // Execucao de operações com auditoria
     // ------------------------------------------------------------------
 
     public void runOperation(String operation, Runnable gitTask) {
@@ -241,7 +245,7 @@ public class WorkspaceService {
     public void runOperation(String operation, Runnable gitTask, Runnable onSuccess) {
         final RepositoryInfo repo = currentRepository.get();
         if (repo == null) {
-            UiUtils.warn("GitPilot", "Nenhum repositorio aberto.");
+            UiUtils.warn("GitPilot", "Nenhum repositório aberto.");
             return;
         }
         busy.set(true);

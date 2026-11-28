@@ -7,7 +7,7 @@ import com.gitpilot.repository.SettingsDao;
 import java.util.Map;
 
 /**
- * Carrega e persiste as preferencias da aplicacao.
+ * Carrega e persiste as preferências da aplicacao.
  */
 public class SettingsService {
 
@@ -18,6 +18,7 @@ public class SettingsService {
     public static final String KEY_GIT_EXECUTABLE = "git.executable";
     public static final String KEY_CONFIRM_DESTRUCTIVE = "app.confirm.destructive";
     public static final String KEY_HISTORY_PAGE_SIZE = "app.history.pageSize";
+    public static final String KEY_LAST_REPOSITORY = "app.last.repository";
 
     private final SettingsDao dao;
     private final GitService git;
@@ -37,8 +38,9 @@ public class SettingsService {
         s.setGitExecutable(valueOr(map, KEY_GIT_EXECUTABLE, "git"));
         s.setConfirmDestructive(!"false".equalsIgnoreCase(valueOr(map, KEY_CONFIRM_DESTRUCTIVE, "true")));
         s.setHistoryPageSize(parseInt(valueOr(map, KEY_HISTORY_PAGE_SIZE, "200"), 200));
+        s.setLastRepositoryPath(valueOr(map, KEY_LAST_REPOSITORY, ""));
 
-        // Se nao houver nome/e-mail salvos, utiliza a configuracao global do Git
+        // Se não houver nome/e-mail salvos, utiliza a configuração global do Git
         if (s.getGitUserName().isEmpty()) {
             s.setGitUserName(git.configGet(null, "user.name"));
         }
@@ -57,8 +59,9 @@ public class SettingsService {
         dao.put(KEY_GIT_EXECUTABLE, nz(s.getGitExecutable()));
         dao.put(KEY_CONFIRM_DESTRUCTIVE, String.valueOf(s.isConfirmDestructive()));
         dao.put(KEY_HISTORY_PAGE_SIZE, String.valueOf(s.getHistoryPageSize()));
+        dao.put(KEY_LAST_REPOSITORY, nz(s.getLastRepositoryPath()));
 
-        // Aplica nome/e-mail na configuracao global do Git (usado nos commits)
+        // Aplica nome/e-mail na configuração global do Git (usado nos commits)
         if (!s.getGitUserName().isEmpty()) {
             git.configSetGlobal("user.name", s.getGitUserName());
         }
@@ -66,6 +69,11 @@ public class SettingsService {
             git.configSetGlobal("user.email", s.getGitUserEmail());
         }
         git.setGitExecutable(s.getGitExecutable());
+    }
+
+    /** Persiste apenas o último repositório aberto, sem reescrever as demais preferências. */
+    public void saveLastRepository(String path) {
+        dao.put(KEY_LAST_REPOSITORY, nz(path));
     }
 
     private String defaultProjectsDir() {

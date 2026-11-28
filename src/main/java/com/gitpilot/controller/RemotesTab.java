@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Aba de gerenciamento de repositorios remotos.
+ * Aba de gerenciamento de repositórios remotos.
  */
 public class RemotesTab {
 
@@ -82,14 +82,14 @@ public class RemotesTab {
     private void addRemote() {
         File dir = dir();
         if (dir == null) {
-            UiUtils.warn("Adicionar remote", "Nenhum repositorio aberto.");
+            UiUtils.warn("Adicionar remote", "Nenhum repositório aberto.");
             return;
         }
         Map<String, String> initial = new LinkedHashMap<>();
         initial.put("Nome", "origin");
         initial.put("URL", "");
         Optional<Map<String, String>> result = FormDialog.show("Adicionar remote",
-                "Configurar um repositorio remoto", initial);
+                "Configurar um repositório remoto", initial);
         if (!result.isPresent()) {
             return;
         }
@@ -121,7 +121,7 @@ public class RemotesTab {
         if (url.isEmpty()) {
             return;
         }
-        workspace.runOperation("Alteracao de URL do remote",
+        workspace.runOperation("Alteração de URL do remote",
                 () -> context.getGitService().setRemoteUrl(dir, selected.getName(), url));
     }
 
@@ -134,7 +134,7 @@ public class RemotesTab {
         }
         if (context.getSettings().isConfirmDestructive()
                 && !UiUtils.confirm("Remover remote",
-                "Remover a configuracao do remote '" + selected.getName() + "'?")) {
+                "Remover a configuração do remote '" + selected.getName() + "'?")) {
             return;
         }
         workspace.runOperation("Remocao de remote",

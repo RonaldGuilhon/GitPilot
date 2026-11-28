@@ -29,7 +29,7 @@ import java.io.File;
 import java.util.List;
 
 /**
- * Aba de historico: lista de commits, arquivos alterados e diff.
+ * Aba de histórico: lista de commits, arquivos alterados e diff.
  */
 public class HistoryTab {
 
@@ -56,7 +56,7 @@ public class HistoryTab {
         hashCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getShortHash()));
         hashCol.setPrefWidth(90);
 
-        TableColumn<CommitInfo, String> subjectCol = new TableColumn<>("Descricao");
+        TableColumn<CommitInfo, String> subjectCol = new TableColumn<>("Descrição");
         subjectCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getSubject()));
         subjectCol.setPrefWidth(420);
 
@@ -155,7 +155,7 @@ public class HistoryTab {
             if (!entries.isEmpty()) {
                 fileList.getSelectionModel().selectFirst();
             }
-        }, t -> UiUtils.error("Historico", "Falha ao listar arquivos do commit: " + t.getMessage()));
+        }, t -> UiUtils.error("Histórico", "Falha ao listar arquivos do commit: " + t.getMessage()));
     }
 
     private void onFileSelected(DiffEntry entry) {
@@ -173,12 +173,12 @@ public class HistoryTab {
         CommitInfo commit = table.getSelectionModel().getSelectedItem();
         File dir = dir();
         if (commit == null || dir == null) {
-            UiUtils.warn("Historico", "Selecione um commit.");
+            UiUtils.warn("Histórico", "Selecione um commit.");
             return;
         }
         Async.call(() -> context.getGitService().diffCommit(dir, commit),
                 diffView::setDiff,
-                t -> UiUtils.error("Historico", t.getMessage()));
+                t -> UiUtils.error("Histórico", t.getMessage()));
     }
 
     private void compareSelected() {

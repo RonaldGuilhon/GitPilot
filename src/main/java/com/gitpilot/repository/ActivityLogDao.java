@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Registro de operacoes Git executadas (auditoria).
+ * Registro de operações Git executadas (auditoria).
  */
 public class ActivityLogDao {
 

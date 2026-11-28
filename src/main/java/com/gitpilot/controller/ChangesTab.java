@@ -22,13 +22,14 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.input.KeyCode;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Aba de controle de alteracoes: stage/unstage, diff e commit.
+ * Aba de controle de alterações: stage/unstage, diff e commit.
  */
 public class ChangesTab {
 
@@ -62,7 +63,7 @@ public class ChangesTab {
         stageAll.setOnAction(e -> runGit("Stage de tudo", () -> context.getGitService().stageAll(dir())));
         Button unstageAll = new Button("Unstage tudo");
         unstageAll.setOnAction(e -> runGit("Unstage de tudo", () -> context.getGitService().unstageAll(dir())));
-        Button discard = new Button("Descartar alteracoes");
+        Button discard = new Button("Descartar alterações");
         discard.getStyleClass().add("danger-button");
         discard.setOnAction(e -> discardSelected());
 
@@ -84,14 +85,21 @@ public class ChangesTab {
         SplitPane split = new SplitPane(left, diffView);
         split.setDividerPositions(0.38);
 
-        messageArea.setPromptText("Mensagem do commit");
+        messageArea.setPromptText("Mensagem do commit (Ctrl + Enter para criar)");
         messageArea.setPrefRowCount(2);
         messageArea.setWrapText(true);
+        messageArea.setOnKeyPressed(e -> {
+            if ((e.isControlDown() || e.isMetaDown()) && e.getCode() == KeyCode.ENTER) {
+                doCommit();
+                e.consume();
+            }
+        });
 
         authorLabel.getStyleClass().add("hint-label");
         refreshAuthor();
 
         commitButton.getStyleClass().add("primary-button");
+        UiUtils.tooltip(commitButton, "Criar commit com os arquivos preparados (Ctrl + Enter)");
         commitButton.setOnAction(e -> doCommit());
         commitButton.disableProperty().bind(workspace.busyProperty());
 
@@ -116,10 +124,15 @@ public class ChangesTab {
         return root;
     }
 
+    /** Coloca o cursor no campo de mensagem ao entrar na aba. */
+    public void focusMessage() {
+        messageArea.requestFocus();
+    }
+
     public void refreshAuthor() {
         String name = context.getSettings().getGitUserName();
         String email = context.getSettings().getGitUserEmail();
-        authorLabel.setText("Autor: " + (name.isEmpty() ? "(nao configurado)" : name)
+        authorLabel.setText("Autor: " + (name.isEmpty() ? "(não configurado)" : name)
                 + (email.isEmpty() ? "" : " <" + email + ">"));
     }
 
@@ -139,10 +152,10 @@ public class ChangesTab {
                 }
             }
         }
-        summaryLabel.setText("Alteracoes: " + workspace.changedFiles().size()
+        summaryLabel.setText("Alterações: " + workspace.changedFiles().size()
                 + "   |   preparadas: " + staged
-                + "   |   nao preparadas: " + unstaged
-                + "   |   nao rastreadas: " + untracked);
+                + "   |   não preparadas: " + unstaged
+                + "   |   não rastreadas: " + untracked);
         boolean conflicts = status != null && status.hasConflicts();
         conflictLabel.setText("CONFLITO DE MERGE - resolva antes de commitar");
         conflictLabel.setVisible(conflicts);
@@ -194,17 +207,17 @@ public class ChangesTab {
             }
         }
         if (onlyUntracked) {
-            UiUtils.warn("Descartar", "Arquivos nao rastreados nao sao removidos automaticamente "
-                    + "pelo GitPilot. Exclua-os manualmente se necessario.");
+            UiUtils.warn("Descartar", "Arquivos não rastreados não sao removidos automaticamente "
+                    + "pelo GitPilot. Exclua-os manualmente se necessário.");
             return;
         }
         if (context.getSettings().isConfirmDestructive()
-                && !UiUtils.confirm("Descartar alteracoes",
-                "Descartar as alteracoes locais dos arquivos selecionados?\n"
-                        + "Esta operacao nao pode ser desfeita.")) {
+                && !UiUtils.confirm("Descartar alterações",
+                "Descartar as alterações locais dos arquivos selecionados?\n"
+                        + "Esta operação não pode ser desfeita.")) {
             return;
         }
-        runGit("Descartar alteracoes", () -> context.getGitService().discard(dir(), selected));
+        runGit("Descartar alterações", () -> context.getGitService().discard(dir(), selected));
     }
 
     private void doCommit() {
@@ -219,7 +232,7 @@ public class ChangesTab {
         }
         RepositoryStatus status = workspace.getStatus();
         if (status == null || status.getStagedCount() == 0) {
-            UiUtils.warn("Commit", "Nenhuma alteracao preparada. Faca o stage dos arquivos desejados.");
+            UiUtils.warn("Commit", "Nenhuma alteração preparada. Faça o stage dos arquivos desejados.");
             return;
         }
         workspace.runOperation("Commit",
@@ -229,7 +242,7 @@ public class ChangesTab {
 
     private void runGit(String operation, Runnable task) {
         if (dir() == null) {
-            UiUtils.warn("GitPilot", "Nenhum repositorio aberto.");
+            UiUtils.warn("GitPilot", "Nenhum repositório aberto.");
             return;
         }
         workspace.runOperation(operation, task);
@@ -264,7 +277,7 @@ public class ChangesTab {
         return r;
     }
 
-    /** Celula que destaca o tipo de alteracao de cada arquivo. */
+    /** Celula que destaca o tipo de alteração de cada arquivo. */
     private static final class StatusCell extends ListCell<StatusEntry> {
         @Override
         protected void updateItem(StatusEntry item, boolean empty) {

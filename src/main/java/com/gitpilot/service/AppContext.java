@@ -82,6 +82,12 @@ public class AppContext implements AutoCloseable {
         this.workspaceService.setHistoryPageSize(newSettings.getHistoryPageSize());
     }
 
+    /** Lembrado a cada abertura de repositório para retomar o trabalho na proxima execucao. */
+    public void rememberRepository(String path) {
+        settings.setLastRepositoryPath(path);
+        settingsService.saveLastRepository(path);
+    }
+
     @Override
     public void close() {
         database.close();

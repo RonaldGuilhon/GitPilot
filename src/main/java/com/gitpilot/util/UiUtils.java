@@ -1,10 +1,13 @@
 package com.gitpilot.util;
 
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.Tooltip;
 import javafx.stage.Window;
 
 import java.time.OffsetDateTime;
@@ -12,7 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
 /**
- * Utilitarios de interface: dialogos, confirmacoes e formatacao.
+ * Utilitários de interface: dialogos, confirmacoes e formatacao.
  */
 public final class UiUtils {
 
@@ -38,7 +41,7 @@ public final class UiUtils {
 
     public static void error(String title, String message) {
         show(Alert.AlertType.ERROR, title, message == null || message.trim().isEmpty()
-                ? "Operacao falhou sem detalhes retornados pelo Git." : message);
+                ? "Operação falhou sem detalhes retornados pelo Git." : message);
     }
 
     private static void show(Alert.AlertType type, String title, String message) {
@@ -53,15 +56,21 @@ public final class UiUtils {
     }
 
     public static boolean confirm(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
-                message, ButtonType.OK, ButtonType.CANCEL);
+        ButtonType confirm = new ButtonType("Confirmar", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, message, confirm, cancel);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setResizable(true);
         alert.getDialogPane().setMinWidth(520);
         applyStyle(alert.getDialogPane().getScene());
         Optional<ButtonType> result = alert.showAndWait();
-        return result.isPresent() && result.get() == ButtonType.OK;
+        return result.isPresent() && result.get() == confirm;
+    }
+
+    /** Anexa uma dica curta a um controle, tornando os atalhos descobríveis. */
+    public static void tooltip(Node node, String text) {
+        Tooltip.install(node, new Tooltip(text));
     }
 
     public static Optional<String> prompt(String title, String header, String initial) {
@@ -90,7 +99,7 @@ public final class UiUtils {
         }
     }
 
-    /** Formata data ISO do Git para o padrao local; em caso de falha retorna o texto original. */
+    /** Formata data ISO do Git para o padrão local; em caso de falha retorna o texto original. */
     public static String formatDate(String iso) {
         if (iso == null || iso.trim().isEmpty()) {
             return "";

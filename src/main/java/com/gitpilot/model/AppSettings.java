@@ -1,7 +1,7 @@
 package com.gitpilot.model;
 
 /**
- * Preferencias da aplicacao.
+ * Preferências da aplicacao.
  */
 public class AppSettings {
 
@@ -12,6 +12,7 @@ public class AppSettings {
     private String gitExecutable = "git";
     private boolean confirmDestructive = true;
     private int historyPageSize = 200;
+    private String lastRepositoryPath = "";
 
     public String getGitUserName() {
         return gitUserName;
@@ -67,5 +68,13 @@ public class AppSettings {
 
     public void setHistoryPageSize(int historyPageSize) {
         this.historyPageSize = historyPageSize;
+    }
+
+    public String getLastRepositoryPath() {
+        return lastRepositoryPath;
+    }
+
+    public void setLastRepositoryPath(String lastRepositoryPath) {
+        this.lastRepositoryPath = lastRepositoryPath == null ? "" : lastRepositoryPath;
     }
 }

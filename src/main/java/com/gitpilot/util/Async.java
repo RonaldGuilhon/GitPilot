@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * Execucao de operacoes Git fora da thread de interface.
+ * Execucao de operações Git fora da thread de interface.
  * Todos os comandos sao bloqueantes; por isso rodam em pool dedicado.
  */
 public final class Async {

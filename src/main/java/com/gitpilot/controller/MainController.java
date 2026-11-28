@@ -10,13 +10,19 @@ import com.gitpilot.util.Async;
 import com.gitpilot.util.UiUtils;
 import com.gitpilot.view.FormDialog;
 import com.gitpilot.view.RepositoryCell;
+import com.gitpilot.view.ShortcutsDialog;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
@@ -28,10 +34,15 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
@@ -58,8 +69,12 @@ public class MainController {
     private final ListView<RepositoryInfo> favoritesList = new ListView<>();
     private final ListView<RepositoryInfo> recentList = new ListView<>();
     private final ListView<RepositoryInfo> allList = new ListView<>();
+    private final TextField searchField = new TextField();
+    private final ObservableList<RepositoryInfo> allRepositories = FXCollections.observableArrayList();
+    private final FilteredList<RepositoryInfo> filteredRepositories = new FilteredList<>(allRepositories);
+    private final StackPane welcomePane = new StackPane();
 
-    private final Label nameLabel = new Label("Nenhum repositorio selecionado");
+    private final Label nameLabel = new Label("Nenhum repositório selecionado");
     private final Label pathLabel = new Label("");
     private final Label syncLabel = new Label("");
     private final ComboBox<BranchInfo> branchCombo = new ComboBox<>();
@@ -72,6 +87,16 @@ public class MainController {
     private final TagsTab tagsTab;
     private final RemotesTab remotesTab;
     private final DashboardTab dashboardTab;
+    private final ActivityTab activityTab;
+
+    private final Button themeButton = new Button();
+    private Tab dashboardTabPane;
+    private Tab changesTabPane;
+    private Tab historyTabPane;
+    private Tab branchesTabPane;
+    private Tab tagsTabPane;
+    private Tab remotesTabPane;
+    private Tab activityTabPane;
 
     private boolean suppressSelection;
     private boolean suppressBranchEvent;
@@ -88,10 +113,11 @@ public class MainController {
         this.tagsTab = new TagsTab(context, workspace);
         this.remotesTab = new RemotesTab(context, workspace);
         this.dashboardTab = new DashboardTab(context);
+        this.activityTab = new ActivityTab(context);
 
         root.setLeft(buildSidebar());
         root.setTop(buildHeader());
-        root.setCenter(buildTabs());
+        root.setCenter(buildCenter());
         root.getStyleClass().add("main-root");
     }
 
@@ -101,9 +127,38 @@ public class MainController {
 
     public void initialize() {
         reloadRepositories();
+        restoreLastRepository();
         dashboardTab.refresh();
-        stage.titleProperty().bind(workspace.branchLabelProperty()
-                .concat(" - GitPilot"));
+        activityTab.refresh();
+        updateThemeButton();
+        if (stage.getScene() != null) {
+            installShortcuts(stage.getScene());
+        }
+        stage.titleProperty().bind(Bindings.createStringBinding(() -> {
+            RepositoryInfo repo = workspace.getCurrentRepository();
+            if (repo == null) {
+                return "GitPilot";
+            }
+            String branch = workspace.getBranchLabel();
+            return branch == null || branch.isEmpty() || "-".equals(branch)
+                    ? repo.getName() + " - GitPilot"
+                    : repo.getName() + " — " + branch + " - GitPilot";
+        }, workspace.currentRepositoryProperty(), workspace.branchLabelProperty()));
+    }
+
+    private void restoreLastRepository() {
+        String path = context.getSettings().getLastRepositoryPath();
+        if (path == null || path.trim().isEmpty()) {
+            return;
+        }
+        for (RepositoryInfo repo : repositoryService.findAll()) {
+            if (path.equals(repo.getPath()) && repo.getDirectory() != null
+                    && repo.getDirectory().isDirectory()) {
+                openRepository(repo);
+                return;
+            }
+        }
+        context.rememberRepository("");
     }
 
     // ------------------------------------------------------------------
@@ -119,14 +174,29 @@ public class MainController {
         Button dashboard = new Button("Dashboard");
         dashboard.getStyleClass().add("sidebar-action");
         dashboard.setMaxWidth(Double.MAX_VALUE);
+        UiUtils.tooltip(dashboard, "Visão geral dos repositórios (Ctrl + 1)");
         dashboard.setOnAction(e -> {
-            tabPane.getSelectionModel().select(0);
+            tabPane.getSelectionModel().select(dashboardTabPane);
             dashboardTab.refresh();
         });
 
-        configureList(favoritesList, 110);
-        configureList(recentList, 110);
-        configureList(allList, 220);
+        searchField.setPromptText("Buscar repositório (Ctrl + F)");
+        searchField.getStyleClass().add("repo-search");
+        searchField.textProperty().addListener((obs, old, value) -> applyRepositoryFilter());
+        Button clearSearch = new Button("×");
+        clearSearch.getStyleClass().add("clear-search");
+        UiUtils.tooltip(clearSearch, "Limpar busca");
+        clearSearch.setOnAction(e -> searchField.clear());
+        clearSearch.visibleProperty().bind(Bindings.isNotEmpty(searchField.textProperty()));
+        clearSearch.managedProperty().bind(Bindings.isNotEmpty(searchField.textProperty()));
+        HBox searchBox = new HBox(4, searchField, clearSearch);
+        HBox.setHgrow(searchField, Priority.ALWAYS);
+        searchBox.setAlignment(Pos.CENTER_LEFT);
+
+        configureList(favoritesList, 100);
+        configureList(recentList, 100);
+        configureList(allList, 200);
+        allList.setItems(filteredRepositories);
         VBox.setVgrow(allList, Priority.ALWAYS);
 
         ContextMenu menu = buildRepositoryContextMenu();
@@ -134,18 +204,32 @@ public class MainController {
         recentList.setContextMenu(menu);
         allList.setContextMenu(menu);
 
-        Button addButton = new Button("Adicionar repositorio");
+        Button addButton = new Button("Adicionar repositório");
         addButton.getStyleClass().add("primary-button");
         addButton.setMaxWidth(Double.MAX_VALUE);
+        UiUtils.tooltip(addButton, "Adicionar repositório existente (Ctrl + Shift + A)");
         addButton.setOnAction(e -> addRepository());
 
-        Button cloneButton = new Button("Clonar repositorio");
+        Button cloneButton = new Button("Clonar repositório");
         cloneButton.setMaxWidth(Double.MAX_VALUE);
+        UiUtils.tooltip(cloneButton, "Clonar repositório remoto (Ctrl + Shift + C)");
         cloneButton.setOnAction(e -> cloneRepository());
 
-        Button settingsButton = new Button("Configuracoes");
+        UiUtils.tooltip(themeButton, "Alternar tema claro/escuro (Ctrl + T)");
+        themeButton.getStyleClass().add("sidebar-action");
+        themeButton.setMaxWidth(Double.MAX_VALUE);
+        themeButton.setOnAction(e -> toggleTheme());
+
+        Button helpButton = new Button("Atalhos de teclado");
+        helpButton.getStyleClass().add("sidebar-action");
+        helpButton.setMaxWidth(Double.MAX_VALUE);
+        UiUtils.tooltip(helpButton, "Ver atalhos de teclado (F1)");
+        helpButton.setOnAction(e -> ShortcutsDialog.show(stage));
+
+        Button settingsButton = new Button("Configurações");
         settingsButton.getStyleClass().add("sidebar-action");
         settingsButton.setMaxWidth(Double.MAX_VALUE);
+        UiUtils.tooltip(settingsButton, "Abrir configurações (Ctrl + ,)");
         settingsButton.setOnAction(e -> openSettings());
 
         busyIndicator.setMaxSize(20, 20);
@@ -159,14 +243,36 @@ public class MainController {
         VBox sidebar = new VBox(brand, version, dashboard,
                 sectionLabel("Favoritos"), favoritesList,
                 sectionLabel("Recentes"), recentList,
-                sectionLabel("Todos os repositorios"), allList,
-                addButton, cloneButton, busyBox, settingsButton);
+                sectionLabel("Todos os repositórios"), searchBox, allList,
+                addButton, cloneButton, busyBox, themeButton, helpButton, settingsButton);
         sidebar.getStyleClass().add("sidebar");
         sidebar.setSpacing(6);
         sidebar.setPadding(new Insets(14, 12, 14, 12));
         sidebar.setPrefWidth(290);
         sidebar.setMinWidth(250);
         return sidebar;
+    }
+
+    private void applyRepositoryFilter() {
+        String query = normalize(searchField.getText());
+        filteredRepositories.setPredicate(repo -> {
+            if (query.isEmpty()) {
+                return true;
+            }
+            return normalize(repo.getName()).contains(query)
+                    || normalize(repo.getPath()).contains(query);
+        });
+        allList.setPlaceholder(new Label(query.isEmpty()
+                ? "Nenhum repositório cadastrado."
+                : "Nenhum repositório encontrado para '" + searchField.getText() + "'."));
+    }
+
+    private static String normalize(String value) {
+        if (value == null) {
+            return "";
+        }
+        String plain = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD);
+        return plain.replaceAll("\\p{InCombiningDiacriticalMarks}+", "").toLowerCase();
     }
 
     private Label sectionLabel(String text) {
@@ -223,9 +329,18 @@ public class MainController {
         RepositoryInfo current = workspace.getCurrentRepository();
         favoritesList.getItems().setAll(repositoryService.findFavorites());
         recentList.getItems().setAll(repositoryService.findRecent(8));
-        allList.getItems().setAll(repositoryService.findAll());
+        allRepositories.setAll(repositoryService.findAll());
+        applyRepositoryFilter();
         selectInLists(current);
         suppressSelection = false;
+        updateEmptyState(allRepositories.isEmpty());
+    }
+
+    private void updateEmptyState(boolean empty) {
+        welcomePane.setVisible(empty);
+        welcomePane.setManaged(empty);
+        tabPane.setVisible(!empty);
+        tabPane.setManaged(!empty);
     }
 
     private void selectInLists(RepositoryInfo repo) {
@@ -253,19 +368,20 @@ public class MainController {
         }
         File dir = repo.getDirectory();
         if (dir == null || !dir.isDirectory()) {
-            UiUtils.error("Repositorio indisponivel",
-                    "A pasta nao existe mais:\n" + repo.getPath());
+            UiUtils.error("Repositório indisponível",
+                    "A pasta não existe mais:\n" + repo.getPath());
             return;
         }
         repositoryService.touch(repo);
+        context.rememberRepository(repo.getPath());
         workspace.open(repo);
         reloadRepositories();
-        tabPane.getSelectionModel().select(1);
+        tabPane.getSelectionModel().select(changesTabPane);
     }
 
     private void addRepository() {
         DirectoryChooser chooser = new DirectoryChooser();
-        chooser.setTitle("Selecione a pasta do repositorio Git");
+        chooser.setTitle("Selecione a pasta do repositório Git");
         File initial = new File(context.getSettings().getDefaultProjectsDir());
         if (initial.isDirectory()) {
             chooser.setInitialDirectory(initial);
@@ -279,34 +395,34 @@ public class MainController {
             reloadRepositories();
             openRepository(repo);
         } catch (IllegalArgumentException e) {
-            UiUtils.error("Adicionar repositorio", e.getMessage());
+            UiUtils.error("Adicionar repositório", e.getMessage());
         }
     }
 
     private void cloneRepository() {
         Map<String, String> initial = new LinkedHashMap<>();
-        initial.put("URL do repositorio", "");
+        initial.put("URL do repositório", "");
         initial.put("Pasta de destino", context.getSettings().getDefaultProjectsDir());
-        Optional<Map<String, String>> result = FormDialog.show("Clonar repositorio",
-                "Clonar um repositorio remoto para o disco local", initial);
+        Optional<Map<String, String>> result = FormDialog.show("Clonar repositório",
+                "Clonar um repositório remoto para o disco local", initial);
         if (!result.isPresent()) {
             return;
         }
-        String url = result.get().get("URL do repositorio");
+        String url = result.get().get("URL do repositório");
         String targetPath = result.get().get("Pasta de destino");
         if (url.isEmpty() || targetPath.isEmpty()) {
-            UiUtils.warn("Clonar repositorio", "Informe a URL e a pasta de destino.");
+            UiUtils.warn("Clonar repositório", "Informe a URL e a pasta de destino.");
             return;
         }
         File target = new File(targetPath);
         if (target.exists() && target.isDirectory() && target.list() != null && target.list().length > 0) {
-            UiUtils.warn("Clonar repositorio",
-                    "A pasta de destino ja existe e nao esta vazia:\n" + target.getAbsolutePath());
+            UiUtils.warn("Clonar repositório",
+                    "A pasta de destino já existe e não esta vazia:\n" + target.getAbsolutePath());
             return;
         }
         if (target.getParentFile() != null && !target.getParentFile().isDirectory()) {
-            UiUtils.warn("Clonar repositorio",
-                    "A pasta destino pai nao existe:\n" + target.getParentFile().getAbsolutePath());
+            UiUtils.warn("Clonar repositório",
+                    "A pasta destino pai não existe:\n" + target.getParentFile().getAbsolutePath());
             return;
         }
 
@@ -323,17 +439,17 @@ public class MainController {
             Async.ui(() -> {
                 workspace.busyProperty().set(false);
                 if (failure != null) {
-                    UiUtils.error("Clonar repositorio", failure);
+                    UiUtils.error("Clonar repositório", failure);
                     return;
                 }
                 try {
                     RepositoryInfo repo = repositoryService.add(target);
                     reloadRepositories();
                     openRepository(repo);
-                    UiUtils.info("Clone concluido", "Repositorio clonado em:\n" + target.getAbsolutePath());
+                    UiUtils.info("Clone concluído", "Repositório clonado em:\n" + target.getAbsolutePath());
                 } catch (RuntimeException e) {
-                    UiUtils.error("Clone concluido com aviso",
-                            "O clone foi concluido, mas o repositorio nao pode ser cadastrado: "
+                    UiUtils.error("Clone concluído com aviso",
+                            "O clone foi concluído, mas o repositório não pode ser cadastrado: "
                                     + e.getMessage());
                 }
             });
@@ -354,7 +470,7 @@ public class MainController {
         if (repo == null) {
             return;
         }
-        Optional<String> name = UiUtils.prompt("Renomear repositorio",
+        Optional<String> name = UiUtils.prompt("Renomear repositório",
                 "Nome exibido na lista:", repo.getName());
         if (!name.isPresent() || name.get().trim().isEmpty()) {
             return;
@@ -368,9 +484,9 @@ public class MainController {
         if (repo == null) {
             return;
         }
-        if (!UiUtils.confirm("Remover repositorio",
+        if (!UiUtils.confirm("Remover repositório",
                 "Remover '" + repo.getName() + "' da lista do GitPilot?\n"
-                        + "Os arquivos no disco NAO serao alterados.")) {
+                        + "Os arquivos no disco NÃO serao alterados.")) {
             return;
         }
         repositoryService.remove(repo);
@@ -396,7 +512,7 @@ public class MainController {
                 Runtime.getRuntime().exec(new String[]{"explorer", folder.getAbsolutePath()});
             }
         } catch (Exception e) {
-            UiUtils.error("Abrir pasta", "Nao foi possivel abrir a pasta: " + e.getMessage());
+            UiUtils.error("Abrir pasta", "Não foi possível abrir a pasta: " + e.getMessage());
         }
     }
 
@@ -421,15 +537,20 @@ public class MainController {
                 });
 
         Button fetch = new Button("Fetch");
+        UiUtils.tooltip(fetch, "Buscar alterações no remoto (Ctrl + Shift + F)");
         fetch.setOnAction(e -> doFetch());
         Button pull = new Button("Pull");
+        UiUtils.tooltip(pull, "Receber alterações do remoto (Ctrl + Shift + P)");
         pull.setOnAction(e -> doPull());
         Button push = new Button("Push");
         push.getStyleClass().add("primary-button");
+        UiUtils.tooltip(push, "Enviar alterações para o remoto (Ctrl + P)");
         push.setOnAction(e -> doPush());
         Button openFolder = new Button("Abrir pasta");
+        UiUtils.tooltip(openFolder, "Abrir a pasta do repositório no Explorer");
         openFolder.setOnAction(e -> openFolder(workspace.getCurrentRepository()));
         Button refresh = new Button("Atualizar");
+        UiUtils.tooltip(refresh, "Atualizar status, branches e histórico (F5)");
         refresh.setOnAction(e -> workspace.refreshAll());
 
         busyIndicatorTop.setMaxSize(18, 18);
@@ -457,7 +578,7 @@ public class MainController {
 
         nameLabel.textProperty().bind(javafx.beans.binding.Bindings.createStringBinding(
                 () -> workspace.getCurrentRepository() == null
-                        ? "Nenhum repositorio selecionado"
+                        ? "Nenhum repositório selecionado"
                         : workspace.getCurrentRepository().getName(),
                 workspace.currentRepositoryProperty()));
         pathLabel.textProperty().bind(javafx.beans.binding.Bindings.createStringBinding(
@@ -535,7 +656,7 @@ public class MainController {
         String remote = context.getGitService().defaultRemote(dir);
         workspace.runOperation("Fetch",
                 () -> context.getGitService().fetch(dir, remote),
-                () -> UiUtils.info("Fetch", "Busca concluida com sucesso."));
+                () -> UiUtils.info("Fetch", "Busca concluída com sucesso."));
     }
 
     private void doPull() {
@@ -544,12 +665,12 @@ public class MainController {
             return;
         }
         if (!UiUtils.confirm("Pull",
-                "Baixar e integrar as alteracoes do repositorio remoto na branch atual?")) {
+                "Baixar e integrar as alterações do repositório remoto na branch atual?")) {
             return;
         }
         workspace.runOperation("Pull",
                 () -> context.getGitService().pull(dir),
-                () -> UiUtils.info("Pull", "Atualizacao concluida com sucesso."));
+                () -> UiUtils.info("Pull", "Atualização concluída com sucesso."));
     }
 
     private void doPush() {
@@ -566,7 +687,7 @@ public class MainController {
             return;
         }
         if (status.isDetached() || status.getBranch() == null || status.getBranch().isEmpty()) {
-            UiUtils.warn("Push", "Nao ha branch ativa para enviar.");
+            UiUtils.warn("Push", "Não há branch ativa para enviar.");
             return;
         }
         String remote = context.getGitService().defaultRemote(dir);
@@ -577,20 +698,20 @@ public class MainController {
             message += "\nO upstream sera configurado automaticamente.";
         }
         if (status.getAhead() == 0 && !setUpstream) {
-            message += "\nNao ha commits locais pendentes de envio.";
+            message += "\nNão há commits locais pendentes de envio.";
         }
         if (!UiUtils.confirm("Push", message)) {
             return;
         }
         workspace.runOperation("Push",
                 () -> context.getGitService().push(dir, remote, branch, setUpstream),
-                () -> UiUtils.info("Push", "Envio concluido com sucesso."));
+                () -> UiUtils.info("Push", "Envio concluído com sucesso."));
     }
 
     private File currentDir() {
         RepositoryInfo repo = workspace.getCurrentRepository();
         if (repo == null) {
-            UiUtils.warn("GitPilot", "Nenhum repositorio aberto.");
+            UiUtils.warn("GitPilot", "Nenhum repositório aberto.");
             return null;
         }
         return repo.getDirectory();
@@ -600,27 +721,129 @@ public class MainController {
     // Abas
     // ------------------------------------------------------------------
 
-    private Node buildTabs() {
-        Tab dashboard = new Tab("Dashboard", dashboardTab.getContent());
-        Tab changes = new Tab("Alteracoes", changesTab.getContent());
-        Tab history = new Tab("Historico", historyTab.getContent());
-        Tab branches = new Tab("Branches", branchesTab.getContent());
-        Tab tags = new Tab("Tags", tagsTab.getContent());
-        Tab remotes = new Tab("Remotes", remotesTab.getContent());
-        dashboard.setClosable(false);
-        changes.setClosable(false);
-        history.setClosable(false);
-        branches.setClosable(false);
-        tags.setClosable(false);
-        remotes.setClosable(false);
-        tabPane.getTabs().addAll(dashboard, changes, history, branches, tags, remotes);
+    private Node buildCenter() {
+        buildTabs();
+        StackPane center = new StackPane(tabPane, buildWelcomePane());
+        StackPane.setAlignment(welcomePane, Pos.CENTER);
+        updateEmptyState(true);
+        return center;
+    }
+
+    private void buildTabs() {
+        dashboardTabPane = new Tab("Dashboard", dashboardTab.getContent());
+        changesTabPane = new Tab("Alterações", changesTab.getContent());
+        historyTabPane = new Tab("Histórico", historyTab.getContent());
+        branchesTabPane = new Tab("Branches", branchesTab.getContent());
+        tagsTabPane = new Tab("Tags", tagsTab.getContent());
+        remotesTabPane = new Tab("Remotes", remotesTab.getContent());
+        activityTabPane = new Tab("Atividade", activityTab.getContent());
+        Tab[] tabs = new Tab[]{dashboardTabPane, changesTabPane, historyTabPane,
+                branchesTabPane, tagsTabPane, remotesTabPane, activityTabPane};
+        for (Tab tab : tabs) {
+            tab.setClosable(false);
+        }
+        tabPane.getTabs().setAll(dashboardTabPane, changesTabPane, historyTabPane,
+                branchesTabPane, tagsTabPane, remotesTabPane, activityTabPane);
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabPane.getSelectionModel().select(changesTabPane);
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, old, tab) -> {
-            if (tab == dashboard) {
+            if (tab == dashboardTabPane) {
                 dashboardTab.refresh();
+            } else if (tab == activityTabPane) {
+                activityTab.refresh();
+            } else if (tab == changesTabPane) {
+                changesTab.focusMessage();
             }
         });
-        return tabPane;
+    }
+
+    private Node buildWelcomePane() {
+        Label icon = new Label("★");
+        icon.getStyleClass().add("welcome-icon");
+
+        Label title = new Label("Bem-vindo ao GitPilot");
+        title.getStyleClass().add("welcome-title");
+
+        Label text = new Label("Cadastre um repositório Git local ou clone um repositório remoto "
+                + "para começar. Seus dados ficam apenas neste computador.");
+        text.getStyleClass().add("welcome-text");
+        text.setWrapText(true);
+        text.setMaxWidth(520);
+
+        Button add = new Button("Adicionar repositório existente");
+        add.getStyleClass().add("primary-button");
+        add.setOnAction(e -> addRepository());
+        Button clone = new Button("Clonar repositório remoto");
+        clone.setOnAction(e -> cloneRepository());
+
+        Label tip = new Label("Dica: use F1 para ver os atalhos e Ctrl + Shift + C para clonar.");
+        tip.getStyleClass().add("hint-label");
+
+        VBox box = new VBox(14, icon, title, text, new HBox(10, add, clone), tip);
+        box.setAlignment(Pos.CENTER);
+        box.setSpacing(12);
+        box.getStyleClass().add("welcome-pane");
+        box.setMaxWidth(620);
+        welcomePane.getChildren().add(box);
+        return welcomePane;
+    }
+
+    private void toggleTheme() {
+        String current = context.getSettings().getTheme();
+        String next = "light".equals(current) ? "dark" : "light";
+        context.getSettings().setTheme(next);
+        context.saveSettings(context.getSettings());
+        applyTheme(next);
+        updateThemeButton();
+    }
+
+    private void updateThemeButton() {
+        boolean dark = !"light".equals(context.getSettings().getTheme());
+        themeButton.setText(dark ? "☀  Tema claro" : "☾  Tema escuro");
+        UiUtils.tooltip(themeButton, dark
+                ? "Alternar para o tema claro (Ctrl + T)"
+                : "Alternar para o tema escuro (Ctrl + T)");
+    }
+
+    /** Registra atalhos globais para tornar as ações mais rápidas e previsíveis. */
+    public void installShortcuts(Scene scene) {
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.F1),
+                () -> ShortcutsDialog.show(stage));
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.F5),
+                () -> workspace.refreshAll());
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.F, KeyCombination.CONTROL_DOWN),
+                () -> {
+                    if (tabPane.getSelectionModel().getSelectedItem() == activityTabPane) {
+                        activityTab.focusFilter();
+                    } else {
+                        searchField.requestFocus();
+                        searchField.selectAll();
+                    }
+                });
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.A,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::addRepository);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.C,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::cloneRepository);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.F,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::doFetch);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.P,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::doPull);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.P, KeyCombination.CONTROL_DOWN),
+                this::doPush);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.T, KeyCombination.CONTROL_DOWN),
+                this::toggleTheme);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.CONTROL_DOWN),
+                this::openSettings);
+
+        KeyCode[] tabKeys = new KeyCode[]{KeyCode.DIGIT1, KeyCode.DIGIT2, KeyCode.DIGIT3,
+                KeyCode.DIGIT4, KeyCode.DIGIT5, KeyCode.DIGIT6, KeyCode.DIGIT7};
+        Tab[] tabs = new Tab[]{dashboardTabPane, changesTabPane, historyTabPane,
+                branchesTabPane, tagsTabPane, remotesTabPane, activityTabPane};
+        for (int i = 0; i < tabs.length; i++) {
+            final Tab target = tabs[i];
+            scene.getAccelerators().put(new KeyCodeCombination(tabKeys[i], KeyCombination.CONTROL_DOWN),
+                    () -> tabPane.getSelectionModel().select(target));
+        }
     }
 
     private void openSettings() {
@@ -634,6 +857,7 @@ public class MainController {
         if (!previousTheme.equals(newTheme)) {
             applyTheme(newTheme);
         }
+        updateThemeButton();
         workspace.refreshAll();
     }
 
@@ -644,7 +868,7 @@ public class MainController {
             stage.getScene().getStylesheets().setAll(css);
             UiUtils.setStylesheet(css);
         } catch (RuntimeException e) {
-            // tema indisponivel: mantem o atual
+            // tema indisponível: mantem o atual
         }
     }
 
@@ -652,7 +876,7 @@ public class MainController {
         try {
             return context.getGitService().gitVersion();
         } catch (RuntimeException e) {
-            return "Git nao encontrado";
+            return "Git não encontrado";
         }
     }
 

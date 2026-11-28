@@ -1,7 +1,7 @@
 package com.gitpilot.model;
 
 /**
- * Tag do repositorio.
+ * Tag do repositório.
  */
 public class TagInfo {
 
