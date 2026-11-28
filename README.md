@@ -16,7 +16,8 @@ Todas as operações usam o Git CLI instalado no computador — nenhum dado é e
 Na primeira execução a tela inicial oferece duas opções:
 
 - **Adicionar repositório existente** — escolha a pasta de um repositório Git local.
-- **Clonar repositório remoto** — informe a URL e a pasta de destino.
+- **Clonar repositório remoto** — informe a URL e escolha a pasta de destino pelo botão **Escolher...**
+  (ou digite o caminho). Ao preencher a URL, o GitPilot sugere uma subpasta com o nome do projeto.
 
 O último repositório aberto é restaurado automaticamente na próxima execução.
 
@@ -25,7 +26,7 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 | Área | Ações principais |
 | --- | --- |
 | **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir a pasta, atualizar |
-| **Alterações** | Ver diff, preparar/despreparar arquivos, descartar alterações, criar commit com `Ctrl + Enter` |
+| **Alterações** | Marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
 | **Histórico** | Ver hash, tipo, mensagem, autor, data relativa e branch; filtrar, comparar commits e ver diff |
 | **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito |
 | **Tags** | Criar tags anotadas ou leves, fazer checkout, excluir |
@@ -132,8 +133,8 @@ para mensagens especiais, como merges.
    Exemplo: `rsimplicio/feat/relatorio-rejeito-mensal-attrition`.
 4. Deixe **Alternar para a branch após criar** marcado e clique em **Criar branch**.
 5. Faça as alterações no código.
-6. Vá em **Alterações** (`Ctrl + 2`), selecione os arquivos e clique em **Preparar selecionados**
-   (ou **Preparar tudo**).
+6. Vá em **Alterações** (`Ctrl + 2`), marque o checkbox dos arquivos desejados e clique em
+   **Preparar selecionados** (ou **Preparar tudo**).
 7. Confira o **Tipo do commit** (já sugerido pela branch) e escreva apenas a descrição no campo
    de mensagem: `adiciona filtro por período no relatório`.
 8. Clique em **Criar commit** ou pressione `Ctrl + Enter`. O GitPilot salva:

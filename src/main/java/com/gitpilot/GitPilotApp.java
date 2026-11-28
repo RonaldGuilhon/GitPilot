@@ -3,6 +3,7 @@ package com.gitpilot;
 import com.gitpilot.controller.MainController;
 import com.gitpilot.service.AppContext;
 import com.gitpilot.util.Async;
+import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
 
 import javafx.application.Application;
@@ -31,6 +32,7 @@ public class GitPilotApp extends Application {
         MainController controller = new MainController(context, stage);
         Scene scene = new Scene(controller.getRoot(), 1360, 840);
         scene.getStylesheets().add(css);
+        PopupFixer.watchScene(scene);
 
         stage.setTitle("GitPilot");
         stage.setScene(scene);

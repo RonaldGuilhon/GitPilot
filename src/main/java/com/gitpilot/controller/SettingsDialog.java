@@ -3,6 +3,7 @@ package com.gitpilot.controller;
 import com.gitpilot.git.GitService;
 import com.gitpilot.model.AppSettings;
 import com.gitpilot.service.AppContext;
+import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
 
 import javafx.geometry.Insets;
@@ -51,6 +52,7 @@ public final class SettingsDialog {
         TextField projectsField = new TextField(settings.getDefaultProjectsDir());
         TextField gitField = new TextField(settings.getGitExecutable());
         ComboBox<String> themeBox = new ComboBox<>();
+        PopupFixer.watchComboBox(themeBox);
         themeBox.getItems().addAll("dark", "light");
         themeBox.getSelectionModel().select(settings.getTheme());
         CheckBox confirmBox = new CheckBox("Solicitar confirmacao antes de operações destrutivas");

@@ -23,7 +23,7 @@ public class RepositoryDao {
     public List<RepositoryInfo> findAll() {
         synchronized (connection) {
             List<RepositoryInfo> list = new ArrayList<>();
-            String sql = "SELECT id, path, name, favorite, last_opened, added_at "
+            String sql = "SELECT id, path, name, last_opened, added_at "
                     + "FROM repositories ORDER BY name COLLATE NOCASE";
             try (PreparedStatement ps = connection.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
@@ -37,27 +37,10 @@ public class RepositoryDao {
         }
     }
 
-    public List<RepositoryInfo> findFavorites() {
-        synchronized (connection) {
-            List<RepositoryInfo> list = new ArrayList<>();
-            String sql = "SELECT id, path, name, favorite, last_opened, added_at "
-                    + "FROM repositories WHERE favorite = 1 ORDER BY name COLLATE NOCASE";
-            try (PreparedStatement ps = connection.prepareStatement(sql);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(map(rs));
-                }
-            } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao listar favoritos: " + e.getMessage(), e);
-            }
-            return list;
-        }
-    }
-
     public List<RepositoryInfo> findRecent(int limit) {
         synchronized (connection) {
             List<RepositoryInfo> list = new ArrayList<>();
-            String sql = "SELECT id, path, name, favorite, last_opened, added_at "
+            String sql = "SELECT id, path, name, last_opened, added_at "
                     + "FROM repositories WHERE last_opened > 0 "
                     + "ORDER BY last_opened DESC LIMIT ?";
             try (PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -76,7 +59,7 @@ public class RepositoryDao {
 
     public RepositoryInfo findByPath(String path) {
         synchronized (connection) {
-            String sql = "SELECT id, path, name, favorite, last_opened, added_at "
+            String sql = "SELECT id, path, name, last_opened, added_at "
                     + "FROM repositories WHERE path = ? COLLATE NOCASE";
             try (PreparedStatement ps = connection.prepareStatement(sql)) {
                 ps.setString(1, path);
@@ -94,14 +77,13 @@ public class RepositoryDao {
 
     public void insert(RepositoryInfo repo) {
         synchronized (connection) {
-            String sql = "INSERT INTO repositories (path, name, favorite, last_opened, added_at) "
-                    + "VALUES (?, ?, ?, ?, ?)";
+            String sql = "INSERT INTO repositories (path, name, last_opened, added_at) "
+                    + "VALUES (?, ?, ?, ?)";
             try (PreparedStatement ps = connection.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, repo.getPath());
                 ps.setString(2, repo.getName());
-                ps.setInt(3, repo.isFavorite() ? 1 : 0);
-                ps.setLong(4, repo.getLastOpened());
-                ps.setLong(5, repo.getAddedAt());
+                ps.setLong(3, repo.getLastOpened());
+                ps.setLong(4, repo.getAddedAt());
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (keys.next()) {
@@ -123,19 +105,6 @@ public class RepositoryDao {
                 ps.executeUpdate();
             } catch (SQLException e) {
                 throw new IllegalStateException("Falha ao atualizar repositório: " + e.getMessage(), e);
-            }
-        }
-    }
-
-    public void setFavorite(int id, boolean favorite) {
-        synchronized (connection) {
-            try (PreparedStatement ps = connection.prepareStatement(
-                    "UPDATE repositories SET favorite = ? WHERE id = ?")) {
-                ps.setInt(1, favorite ? 1 : 0);
-                ps.setInt(2, id);
-                ps.executeUpdate();
-            } catch (SQLException e) {
-                throw new IllegalStateException("Falha ao atualizar favorito: " + e.getMessage(), e);
             }
         }
     }
@@ -170,7 +139,6 @@ public class RepositoryDao {
         r.setId(rs.getInt("id"));
         r.setPath(rs.getString("path"));
         r.setName(rs.getString("name"));
-        r.setFavorite(rs.getInt("favorite") == 1);
         r.setLastOpened(rs.getLong("last_opened"));
         r.setAddedAt(rs.getLong("added_at"));
         return r;

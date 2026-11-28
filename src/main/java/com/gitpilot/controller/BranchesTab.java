@@ -16,7 +16,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -161,8 +160,8 @@ public class BranchesTab {
             Label chip = new Label(type.getPrefix() + "  ·  " + type.getLabel());
             chip.getStyleClass().add("branch-type-chip");
             chip.setStyle("-fx-text-fill: " + type.getColor() + ";");
-            chip.setTooltip(new Tooltip(type.getDescription()
-                    + (type.isPermanent() ? " (permanente)" : " (temporária)")));
+            UiUtils.setTooltip(chip, type.getDescription()
+                    + (type.isPermanent() ? " (permanente)" : " (temporária)"));
             chips.getChildren().add(chip);
         }
         return new VBox(caption, chips);
@@ -321,10 +320,10 @@ public class BranchesTab {
             boolean ok = BranchType.isCompliant(branch.getName());
             setText(ok ? "OK" : "Fora do padrão");
             setStyle("-fx-text-fill: " + (ok ? "#4caf50" : "#f2545b") + ";");
-            setTooltip(new Tooltip(ok
+            UiUtils.setTooltip(this, ok
                     ? "Nome conforme a convenção: desenvolvedor/tipo/descricao (ou branch permanente)."
                     : "Nome fora da convenção. Use desenvolvedor/tipo/descricao, "
-                            + "por exemplo rsimplicio/feat/relatorio-fpy."));
+                            + "por exemplo rsimplicio/feat/relatorio-fpy.");
         }
     }
 
@@ -343,8 +342,8 @@ public class BranchesTab {
             BranchType type = BranchType.fromName(branch.getName());
             setText((type.isIdentified() ? type.getPrefix() + "  ·  " : "") + value);
             setStyle("-fx-text-fill: " + type.getColor() + ";");
-            setTooltip(new Tooltip(type.getDescription()
-                    + (type.isPermanent() ? " (permanente)" : " (temporária)")));
+            UiUtils.setTooltip(this, type.getDescription()
+                    + (type.isPermanent() ? " (permanente)" : " (temporária)"));
         }
     }
 

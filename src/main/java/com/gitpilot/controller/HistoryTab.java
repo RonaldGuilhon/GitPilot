@@ -23,7 +23,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
@@ -338,8 +337,8 @@ public class HistoryTab {
                 getStyleClass().add("mono-label");
             }
             CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
-            setTooltip(new Tooltip(commit == null ? value
-                    : "Hash completo: " + commit.getHash() + "\nClique para copiar."));
+            UiUtils.setTooltip(this, commit == null ? value
+                    : "Hash completo: " + commit.getHash() + "\nClique para copiar.");
             setOnMouseClicked(e -> {
                 if (commit == null) {
                     return;
@@ -347,7 +346,7 @@ public class HistoryTab {
                 ClipboardContent content = new ClipboardContent();
                 content.putString(commit.getHash());
                 Clipboard.getSystemClipboard().setContent(content);
-                setTooltip(new Tooltip("Hash copiado: " + commit.getHash()));
+                UiUtils.setTooltip(this, "Hash copiado: " + commit.getHash());
             });
         }
     }
@@ -373,8 +372,8 @@ public class HistoryTab {
                 getStyleClass().add("commit-type-badge");
             }
             setStyle("-fx-text-fill: " + (identified ? type.getColor() : "#9aa0a6") + ";");
-            setTooltip(new Tooltip(identified ? type.getPrefix() + ": " + type.getDescription()
-                    : "Mensagem sem prefixo de tipo reconhecido."));
+            UiUtils.setTooltip(this, identified ? type.getPrefix() + ": " + type.getDescription()
+                    : "Mensagem sem prefixo de tipo reconhecido.");
         }
     }
 
@@ -389,7 +388,7 @@ public class HistoryTab {
             }
             setText(value);
             CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
-            setTooltip(new Tooltip(commit == null ? value : commit.getSubject()));
+            UiUtils.setTooltip(this, commit == null ? value : commit.getSubject());
         }
     }
 
@@ -404,7 +403,7 @@ public class HistoryTab {
             }
             setText(value);
             CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
-            setTooltip(new Tooltip(commit == null ? value : UiUtils.formatDate(commit.getDate())));
+            UiUtils.setTooltip(this, commit == null ? value : UiUtils.formatDate(commit.getDate()));
         }
     }
 
@@ -423,9 +422,9 @@ public class HistoryTab {
             setStyle(type.isIdentified() ? "-fx-text-fill: " + type.getColor() + ";" : "");
             CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
             String refs = commit == null ? "" : commit.getDecorations();
-            setTooltip(new Tooltip(refs.isEmpty()
+            UiUtils.setTooltip(this, refs.isEmpty()
                     ? "Commits listados pertencem à branch exibida no seletor do cabeçalho."
-                    : "Refs do commit: " + refs));
+                    : "Refs do commit: " + refs);
         }
     }
 }

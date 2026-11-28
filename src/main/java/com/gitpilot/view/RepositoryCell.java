@@ -1,14 +1,14 @@
 package com.gitpilot.view;
 
 import com.gitpilot.model.RepositoryInfo;
+import com.gitpilot.util.UiUtils;
 
 import javafx.scene.control.ListCell;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.VBox;
 import javafx.scene.control.Label;
 
 /**
- * Celula de lista que exibe nome, caminho e marcador de favorito.
+ * Celula de lista que exibe nome e caminho do repositório.
  */
 public class RepositoryCell extends ListCell<RepositoryInfo> {
 
@@ -20,7 +20,7 @@ public class RepositoryCell extends ListCell<RepositoryInfo> {
         nameLabel.getStyleClass().add("repo-cell-name");
         pathLabel.getStyleClass().add("repo-cell-path");
         box.getChildren().addAll(nameLabel, pathLabel);
-        setTooltip(new Tooltip());
+        UiUtils.setTooltip(this, "");
     }
 
     @Override
@@ -31,7 +31,7 @@ public class RepositoryCell extends ListCell<RepositoryInfo> {
             setText(null);
             return;
         }
-        nameLabel.setText((item.isFavorite() ? "\u2605  " : "") + item.getName());
+        nameLabel.setText(item.getName());
         pathLabel.setText(item.getPath());
         if (getTooltip() != null) {
             getTooltip().setText(item.getPath());

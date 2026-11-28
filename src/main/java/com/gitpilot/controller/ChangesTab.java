@@ -6,13 +6,17 @@ import com.gitpilot.model.StatusEntry;
 import com.gitpilot.service.AppContext;
 import com.gitpilot.service.WorkspaceService;
 import com.gitpilot.util.Async;
+import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
 import com.gitpilot.view.DiffView;
 
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableSet;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -28,6 +32,7 @@ import javafx.scene.input.KeyCode;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -40,6 +45,10 @@ public class ChangesTab {
 
     private final BorderPane root = new BorderPane();
     private final ListView<StatusEntry> fileList = new ListView<>();
+    private final ObservableSet<String> checkedPaths =
+            FXCollections.observableSet(new LinkedHashSet<String>());
+    private enum SelectionAfter { KEEP, CLEAR, SELECT_ALL }
+    private SelectionAfter pendingSelection = SelectionAfter.KEEP;
     private final DiffView diffView = new DiffView();
     private final TextArea messageArea = new TextArea();
     private final Label summaryLabel = new Label();
@@ -52,33 +61,42 @@ public class ChangesTab {
     public ChangesTab(AppContext context, WorkspaceService workspace) {
         this.context = context;
         this.workspace = workspace;
+        PopupFixer.watchComboBox(commitTypeBox);
 
         fileList.setItems(workspace.changedFiles());
-        fileList.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
-        fileList.setCellFactory(lv -> new StatusCell());
+        fileList.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.SINGLE);
+        fileList.setCellFactory(lv -> new StatusCell(checkedPaths));
         fileList.getSelectionModel().selectedItemProperty().addListener((o, old, sel) -> showDiff(sel));
         VBox.setVgrow(fileList, Priority.ALWAYS);
 
         Button stageSelected = new Button("Preparar selecionados");
         UiUtils.tooltip(stageSelected,
-                "Prepara apenas os arquivos marcados na lista para entrar no próximo commit.");
+                "Prepara apenas os arquivos com checkbox marcado para entrar no próximo commit.");
         stageSelected.setOnAction(e -> stageSelected());
         Button unstageSelected = new Button("Despreparar selecionados");
         UiUtils.tooltip(unstageSelected,
-                "Remove da área de preparação os arquivos marcados, mantendo as alterações no disco.");
+                "Remove da área de preparação os arquivos com checkbox marcado, mantendo as alterações no disco.");
         unstageSelected.setOnAction(e -> unstageSelected());
         Button stageAll = new Button("Preparar tudo");
         UiUtils.tooltip(stageAll,
-                "Prepara todas as alterações e arquivos novos para o próximo commit.");
-        stageAll.setOnAction(e -> runGit("Preparar tudo", () -> context.getGitService().stageAll(dir())));
+                "Prepara todas as alterações e arquivos novos para o próximo commit. "
+                        + "Todos os checkboxes são marcados automaticamente.");
+        stageAll.setOnAction(e -> {
+            selectAll();
+            runGit("Preparar tudo", () -> context.getGitService().stageAll(dir()));
+        });
         Button unstageAll = new Button("Despreparar tudo");
         UiUtils.tooltip(unstageAll,
-                "Desfaz a preparação de todos os arquivos sem apagar as alterações.");
-        unstageAll.setOnAction(e -> runGit("Despreparar tudo", () -> context.getGitService().unstageAll(dir())));
+                "Desfaz a preparação de todos os arquivos sem apagar as alterações. "
+                        + "Todos os checkboxes são desmarcados automaticamente.");
+        unstageAll.setOnAction(e -> {
+            clearSelection();
+            runGit("Despreparar tudo", () -> context.getGitService().unstageAll(dir()));
+        });
         Button discard = new Button("Descartar alterações");
         discard.getStyleClass().add("danger-button");
         UiUtils.tooltip(discard,
-                "CUIDADO: descarta as alterações locais dos arquivos selecionados. "
+                "CUIDADO: descarta as alterações locais dos arquivos com checkbox marcado. "
                         + "Arquivos novos nunca são removidos por esta ação.");
         discard.setOnAction(e -> discardSelected());
 
@@ -151,7 +169,10 @@ public class ChangesTab {
         root.setBottom(bottom);
         root.getStyleClass().add("changes-pane");
 
-        workspace.changedFiles().addListener((javafx.collections.ListChangeListener<StatusEntry>) c -> updateCounters());
+        workspace.changedFiles().addListener((javafx.collections.ListChangeListener<StatusEntry>) c -> {
+            applyPendingSelection();
+            updateCounters();
+        });
         updateCounters();
     }
 
@@ -211,27 +232,29 @@ public class ChangesTab {
     private void stageSelected() {
         List<StatusEntry> selected = selected();
         if (selected.isEmpty()) {
-            UiUtils.warn("Stage", "Selecione ao menos um arquivo.");
+            UiUtils.warn("Stage", "Marque ao menos um arquivo com o checkbox.");
             return;
         }
         List<String> paths = paths(selected);
+        clearSelection();
         runGit("Stage", () -> context.getGitService().stage(dir(), paths));
     }
 
     private void unstageSelected() {
         List<StatusEntry> selected = selected();
         if (selected.isEmpty()) {
-            UiUtils.warn("Unstage", "Selecione ao menos um arquivo.");
+            UiUtils.warn("Unstage", "Marque ao menos um arquivo com o checkbox.");
             return;
         }
         List<String> paths = paths(selected);
+        clearSelection();
         runGit("Unstage", () -> context.getGitService().unstage(dir(), paths));
     }
 
     private void discardSelected() {
         List<StatusEntry> selected = selected();
         if (selected.isEmpty()) {
-            UiUtils.warn("Descartar", "Selecione ao menos um arquivo.");
+            UiUtils.warn("Descartar", "Marque ao menos um arquivo com o checkbox.");
             return;
         }
         boolean onlyUntracked = true;
@@ -248,10 +271,11 @@ public class ChangesTab {
         }
         if (context.getSettings().isConfirmDestructive()
                 && !UiUtils.confirm("Descartar alterações",
-                "Descartar as alterações locais dos arquivos selecionados?\n"
+                "Descartar as alterações locais dos arquivos marcados?\n"
                         + "Esta operação não pode ser desfeita.")) {
             return;
         }
+        clearSelection();
         runGit("Descartar alterações", () -> context.getGitService().discard(dir(), selected));
     }
 
@@ -297,10 +321,52 @@ public class ChangesTab {
         workspace.runOperation(operation, task);
     }
 
+    /** Marca todos os arquivos da lista (usado por "Preparar tudo"). */
+    private void selectAll() {
+        checkedPaths.clear();
+        for (StatusEntry e : fileList.getItems()) {
+            if (e != null) {
+                checkedPaths.add(e.getCommandPath());
+            }
+        }
+        pendingSelection = SelectionAfter.SELECT_ALL;
+        fileList.refresh();
+    }
+
+    /** Desmarca todos os arquivos da lista (usado por "Despreparar tudo"). */
+    private void clearSelection() {
+        checkedPaths.clear();
+        pendingSelection = SelectionAfter.CLEAR;
+        fileList.refresh();
+    }
+
+    /** Reaplica a seleção pendente após a lista ser atualizada pelo Git. */
+    private void applyPendingSelection() {
+        List<String> current = new ArrayList<>();
+        for (StatusEntry e : fileList.getItems()) {
+            if (e != null) {
+                current.add(e.getCommandPath());
+            }
+        }
+        SelectionAfter action = pendingSelection;
+        pendingSelection = SelectionAfter.KEEP;
+        if (action == SelectionAfter.SELECT_ALL) {
+            checkedPaths.clear();
+            checkedPaths.addAll(current);
+        } else if (action == SelectionAfter.CLEAR) {
+            checkedPaths.clear();
+        } else {
+            // Atualizações normais preservam as marcações dos arquivos que continuam na lista.
+            checkedPaths.retainAll(current);
+        }
+        fileList.refresh();
+    }
+
+    /** Arquivos marcados pelos checkboxes, na ordem em que aparecem na lista. */
     private List<StatusEntry> selected() {
         List<StatusEntry> result = new ArrayList<>();
-        for (StatusEntry e : fileList.getSelectionModel().getSelectedItems()) {
-            if (e != null) {
+        for (StatusEntry e : fileList.getItems()) {
+            if (e != null && checkedPaths.contains(e.getCommandPath())) {
                 result.add(e);
             }
         }
@@ -326,12 +392,37 @@ public class ChangesTab {
         return r;
     }
 
-    /** Celula que destaca o tipo de alteração de cada arquivo. */
+    /** Célula com checkbox de seleção e destaque do tipo de alteração. */
     private static final class StatusCell extends ListCell<StatusEntry> {
+
+        private final ObservableSet<String> checkedPaths;
+        private final CheckBox check = new CheckBox();
+        private final Label label = new Label();
+        private final HBox box = new HBox(8, check, label);
+
+        private StatusCell(ObservableSet<String> checkedPaths) {
+            this.checkedPaths = checkedPaths;
+            label.setWrapText(false);
+            UiUtils.setTooltip(check, "Marque para aplicar as ações de stage, unstage ou descartar "
+                    + "a este arquivo.");
+            check.setOnAction(e -> {
+                StatusEntry item = getItem();
+                if (item == null || isEmpty()) {
+                    return;
+                }
+                if (check.isSelected()) {
+                    checkedPaths.add(item.getCommandPath());
+                } else {
+                    checkedPaths.remove(item.getCommandPath());
+                }
+            });
+        }
+
         @Override
         protected void updateItem(StatusEntry item, boolean empty) {
             super.updateItem(item, empty);
             if (empty || item == null) {
+                setGraphic(null);
                 setText(null);
                 setStyle("");
                 return;
@@ -351,9 +442,12 @@ public class ChangesTab {
                 badge = String.valueOf(item.getWorkTreeStatus());
                 color = "#e0a030";
             }
-            setText("[" + badge + "] " + item.getPath()
+            check.setSelected(checkedPaths.contains(item.getCommandPath()));
+            label.setText("[" + badge + "] " + item.getPath()
                     + "    (" + item.getKind().getLabel() + ")");
-            setStyle("-fx-text-fill: " + color + ";");
+            label.setStyle("-fx-text-fill: " + color + ";");
+            setGraphic(box);
+            setText(null);
         }
     }
 }

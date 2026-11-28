@@ -1,6 +1,7 @@
 package com.gitpilot.view;
 
 import com.gitpilot.model.BranchType;
+import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
 
 import javafx.application.Platform;
@@ -79,6 +80,7 @@ public final class BranchDialog {
                         + "Use o mesmo usuário do Gitea (ex.: rsimplicio).");
 
         ComboBox<BranchType> typeBox = new ComboBox<>();
+        PopupFixer.watchComboBox(typeBox);
         typeBox.getItems().addAll(BranchType.creatable());
         typeBox.getSelectionModel().select(BranchType.FEAT);
         typeBox.setMaxWidth(Double.MAX_VALUE);

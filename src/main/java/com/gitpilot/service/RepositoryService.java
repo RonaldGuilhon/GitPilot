@@ -25,10 +25,6 @@ public class RepositoryService {
         return dao.findAll();
     }
 
-    public List<RepositoryInfo> findFavorites() {
-        return dao.findFavorites();
-    }
-
     public List<RepositoryInfo> findRecent(int limit) {
         return dao.findRecent(limit);
     }
@@ -63,11 +59,6 @@ public class RepositoryService {
     /** Remove o repositório da lista. Nunca remove arquivos do disco. */
     public void remove(RepositoryInfo repo) {
         dao.delete(repo.getId());
-    }
-
-    public void setFavorite(RepositoryInfo repo, boolean favorite) {
-        repo.setFavorite(favorite);
-        dao.setFavorite(repo.getId(), favorite);
     }
 
     public void touch(RepositoryInfo repo) {

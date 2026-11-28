@@ -10,7 +10,6 @@ public class RepositoryInfo {
     private int id;
     private String path;
     private String name;
-    private boolean favorite;
     private long lastOpened;
     private long addedAt;
 
@@ -46,14 +45,6 @@ public class RepositoryInfo {
 
     public void setName(String name) {
         this.name = name;
-    }
-
-    public boolean isFavorite() {
-        return favorite;
-    }
-
-    public void setFavorite(boolean favorite) {
-        this.favorite = favorite;
     }
 
     public long getLastOpened() {

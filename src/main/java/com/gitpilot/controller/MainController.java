@@ -8,7 +8,9 @@ import com.gitpilot.service.AppContext;
 import com.gitpilot.service.RepositoryService;
 import com.gitpilot.service.WorkspaceService;
 import com.gitpilot.util.Async;
+import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
+import com.gitpilot.view.CloneDialog;
 import com.gitpilot.view.FormDialog;
 import com.gitpilot.view.RepositoryCell;
 import com.gitpilot.view.ShortcutsDialog;
@@ -50,8 +52,6 @@ import javafx.stage.Stage;
 
 import java.awt.Desktop;
 import java.io.File;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -67,8 +67,6 @@ public class MainController {
     private final BorderPane root = new BorderPane();
     private final TabPane tabPane = new TabPane();
 
-    private final ListView<RepositoryInfo> favoritesList = new ListView<>();
-    private final ListView<RepositoryInfo> recentList = new ListView<>();
     private final ListView<RepositoryInfo> allList = new ListView<>();
     private final TextField searchField = new TextField();
     private final ObservableList<RepositoryInfo> allRepositories = FXCollections.observableArrayList();
@@ -107,6 +105,7 @@ public class MainController {
         this.stage = stage;
         this.workspace = context.getWorkspaceService();
         this.repositoryService = context.getRepositoryService();
+        PopupFixer.watchComboBox(branchCombo);
 
         this.changesTab = new ChangesTab(context, workspace);
         this.historyTab = new HistoryTab(context, workspace);
@@ -194,15 +193,11 @@ public class MainController {
         HBox.setHgrow(searchField, Priority.ALWAYS);
         searchBox.setAlignment(Pos.CENTER_LEFT);
 
-        configureList(favoritesList, 100);
-        configureList(recentList, 100);
         configureList(allList, 200);
         allList.setItems(filteredRepositories);
         VBox.setVgrow(allList, Priority.ALWAYS);
 
         ContextMenu menu = buildRepositoryContextMenu();
-        favoritesList.setContextMenu(menu);
-        recentList.setContextMenu(menu);
         allList.setContextMenu(menu);
 
         Button addButton = new Button("Adicionar repositório");
@@ -242,9 +237,7 @@ public class MainController {
         busyBox.managedProperty().bind(workspace.busyProperty());
 
         VBox sidebar = new VBox(brand, version, dashboard,
-                sectionLabel("Favoritos"), favoritesList,
-                sectionLabel("Recentes"), recentList,
-                sectionLabel("Todos os repositórios"), searchBox, allList,
+                sectionLabel("Repositórios"), searchBox, allList,
                 addButton, cloneButton, busyBox, themeButton, helpButton, settingsButton);
         sidebar.getStyleClass().add("sidebar");
         sidebar.setSpacing(6);
@@ -303,36 +296,27 @@ public class MainController {
         open.setOnAction(e -> openRepository(selectedRepository()));
         MenuItem openFolder = new MenuItem("Abrir pasta no Explorer");
         openFolder.setOnAction(e -> openFolder(selectedRepository()));
-        MenuItem favorite = new MenuItem("Alternar favorito");
-        favorite.setOnAction(e -> toggleFavorite());
         MenuItem rename = new MenuItem("Renomear (apenas na lista)");
         rename.setOnAction(e -> renameRepository());
         MenuItem remove = new MenuItem("Remover do GitPilot");
         remove.setOnAction(e -> removeRepository());
 
-        menu.getItems().addAll(open, openFolder, favorite, rename,
+        menu.getItems().addAll(open, openFolder, rename,
                 new SeparatorMenuItem(), remove);
+        PopupFixer.watch(menu);
         return menu;
     }
 
     private RepositoryInfo selectedRepository() {
-        if (allList.getSelectionModel().getSelectedItem() != null) {
-            return allList.getSelectionModel().getSelectedItem();
-        }
-        if (favoritesList.getSelectionModel().getSelectedItem() != null) {
-            return favoritesList.getSelectionModel().getSelectedItem();
-        }
-        return recentList.getSelectionModel().getSelectedItem();
+        return allList.getSelectionModel().getSelectedItem();
     }
 
     private void reloadRepositories() {
         suppressSelection = true;
         RepositoryInfo current = workspace.getCurrentRepository();
-        favoritesList.getItems().setAll(repositoryService.findFavorites());
-        recentList.getItems().setAll(repositoryService.findRecent(8));
         allRepositories.setAll(repositoryService.findAll());
         applyRepositoryFilter();
-        selectInLists(current);
+        selectInList(allList, current);
         suppressSelection = false;
         updateEmptyState(allRepositories.isEmpty());
     }
@@ -342,12 +326,6 @@ public class MainController {
         welcomePane.setManaged(empty);
         tabPane.setVisible(!empty);
         tabPane.setManaged(!empty);
-    }
-
-    private void selectInLists(RepositoryInfo repo) {
-        selectInList(favoritesList, repo);
-        selectInList(recentList, repo);
-        selectInList(allList, repo);
     }
 
     private void selectInList(ListView<RepositoryInfo> list, RepositoryInfo repo) {
@@ -401,21 +379,13 @@ public class MainController {
     }
 
     private void cloneRepository() {
-        Map<String, String> initial = new LinkedHashMap<>();
-        initial.put("URL do repositório", "");
-        initial.put("Pasta de destino", context.getSettings().getDefaultProjectsDir());
-        Optional<Map<String, String>> result = FormDialog.show("Clonar repositório",
-                "Clonar um repositório remoto para o disco local", initial);
+        Optional<CloneDialog.Result> result = CloneDialog.show(stage,
+                context.getSettings().getDefaultProjectsDir());
         if (!result.isPresent()) {
             return;
         }
-        String url = result.get().get("URL do repositório");
-        String targetPath = result.get().get("Pasta de destino");
-        if (url.isEmpty() || targetPath.isEmpty()) {
-            UiUtils.warn("Clonar repositório", "Informe a URL e a pasta de destino.");
-            return;
-        }
-        File target = new File(targetPath);
+        String url = result.get().getUrl();
+        File target = result.get().getTarget();
         if (target.exists() && target.isDirectory() && target.list() != null && target.list().length > 0) {
             UiUtils.warn("Clonar repositório",
                     "A pasta de destino já existe e não esta vazia:\n" + target.getAbsolutePath());
@@ -455,15 +425,6 @@ public class MainController {
                 }
             });
         });
-    }
-
-    private void toggleFavorite() {
-        RepositoryInfo repo = selectedRepository();
-        if (repo == null) {
-            return;
-        }
-        repositoryService.setFavorite(repo, !repo.isFavorite());
-        reloadRepositories();
     }
 
     private void renameRepository() {

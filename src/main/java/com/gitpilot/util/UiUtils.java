@@ -80,9 +80,16 @@ public final class UiUtils {
 
     /** Anexa uma explicação legível ao controle exibida ao passar o mouse. */
     public static void tooltip(Node node, String text) {
-        Tooltip tip = new Tooltip(text);
+        setTooltip(node, text);
+    }
+
+    /** Cria uma dica já ancorada no controle pelo {@link PopupFixer}. */
+    public static void setTooltip(Node node, String text) {
+        Tooltip tip = new Tooltip(text == null ? "" : text);
         tip.setWrapText(true);
+        tip.setPrefWidth(300);
         tip.setMaxWidth(340);
+        PopupFixer.watch(tip);
         Tooltip.install(node, tip);
     }
 
@@ -108,8 +115,11 @@ public final class UiUtils {
     }
 
     private static void applyStyle(Scene scene) {
-        if (scene != null && stylesheet != null) {
-            scene.getStylesheets().add(stylesheet);
+        if (scene != null) {
+            PopupFixer.watchScene(scene);
+            if (stylesheet != null) {
+                scene.getStylesheets().add(stylesheet);
+            }
         }
     }
 
