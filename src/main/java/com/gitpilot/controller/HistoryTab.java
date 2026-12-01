@@ -24,6 +24,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -38,8 +39,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Histórico no estilo Gitea: hash, tipo e mensagem do commit, autor, data relativa e branch.
@@ -61,7 +67,9 @@ public class HistoryTab {
     private final Label authorLabel = new Label();
     private final Label dateLabel = new Label();
     private final Label branchDetailLabel = new Label();
+    private final Label branchSummary = new Label();
     private CommitGraph graph = CommitGraph.build(Collections.<CommitInfo>emptyList());
+    private final Set<String> branchAhead = new HashSet<>();
     private final TableColumn<CommitInfo, String> graphCol = new TableColumn<>();
 
     public HistoryTab(AppContext context, WorkspaceService workspace) {
@@ -75,11 +83,26 @@ public class HistoryTab {
         table.setFixedCellSize(30);
 
         workspace.commits().addListener((javafx.collections.ListChangeListener<CommitInfo>) c -> rebuildGraph());
+        workspace.branchLabelProperty().addListener((o, old, value) -> {
+            updateBranchSummary();
+            table.refresh();
+        });
+        table.setRowFactory(tv -> new TableRow<CommitInfo>() {
+            @Override
+            protected void updateItem(CommitInfo item, boolean empty) {
+                super.updateItem(item, empty);
+                getStyleClass().remove("branch-ahead");
+                if (!empty && item != null && branchAhead.contains(item.getHash())) {
+                    getStyleClass().add("branch-ahead");
+                }
+            }
+        });
 
         Label graphHeader = new Label("Grafo");
         UiUtils.setTooltip(graphHeader,
-                "Grafo de commits: cada cor representa um ramo. Os pontos são commits e as "
-                        + "linhas mostram o pai de cada um.");
+                "Grafo de commits: cada cor é uma linha de desenvolvimento do grafo. "
+                        + "Os pontos são commits e as linhas mostram o pai de cada um, "
+                        + "inclusive merges.");
         graphCol.setGraphic(graphHeader);
         graphCol.setCellFactory(column -> new GraphCell());
         graphCol.setSortable(false);
@@ -90,42 +113,29 @@ public class HistoryTab {
         TableColumn<CommitInfo, String> hashCol = new TableColumn<>("Hash");
         hashCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getShortHash()));
         hashCol.setCellFactory(column -> new HashCell());
-        hashCol.setPrefWidth(105);
-
-        TableColumn<CommitInfo, String> typeCol = new TableColumn<>("Tipo");
-        typeCol.setCellValueFactory(d -> new SimpleStringProperty(
-                commitType(d.getValue()).getPrefix()));
-        typeCol.setCellFactory(column -> new TypeCell());
-        typeCol.setPrefWidth(95);
+        hashCol.setPrefWidth(95);
 
         TableColumn<CommitInfo, String> subjectCol = new TableColumn<>("Mensagem");
         subjectCol.setCellValueFactory(d -> new SimpleStringProperty(
                 BranchType.commitDescription(d.getValue().getSubject())));
         subjectCol.setCellFactory(column -> new MessageCell());
-        subjectCol.setPrefWidth(420);
+        subjectCol.setPrefWidth(460);
 
         TableColumn<CommitInfo, String> authorCol = new TableColumn<>("Autor");
         authorCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getAuthor()));
-        authorCol.setPrefWidth(140);
+        authorCol.setPrefWidth(130);
 
         TableColumn<CommitInfo, String> dateCol = new TableColumn<>("Atualizado");
         dateCol.setCellValueFactory(d -> new SimpleStringProperty(
                 UiUtils.formatRelativeDate(d.getValue().getDate())));
         dateCol.setCellFactory(column -> new RelativeDateCell());
-        dateCol.setPrefWidth(120);
-
-        TableColumn<CommitInfo, String> branchCol = new TableColumn<>("Branch");
-        branchCol.setCellValueFactory(d -> new SimpleStringProperty(branchOf(d.getValue())));
-        branchCol.setCellFactory(column -> new BranchCell());
-        branchCol.setPrefWidth(190);
+        dateCol.setPrefWidth(110);
 
         table.getColumns().add(graphCol);
         table.getColumns().add(hashCol);
-        table.getColumns().add(typeCol);
         table.getColumns().add(subjectCol);
         table.getColumns().add(authorCol);
         table.getColumns().add(dateCol);
-        table.getColumns().add(branchCol);
 
         table.getSelectionModel().selectedItemProperty().addListener((o, old, sel) -> onCommitSelected(sel));
 
@@ -133,12 +143,17 @@ public class HistoryTab {
         UiUtils.tooltip(filterField,
                 "Filtra o histórico sem acentuação e sem diferenciar maiúsculas de minúsculas.");
         filterField.textProperty().addListener((o, old, value) -> applyFilter());
+        branchSummary.getStyleClass().add("branch-summary");
+        branchSummary.setMaxWidth(430);
+        UiUtils.setTooltip(branchSummary,
+                "Mostra a sua branch atual e quantos commits ela tem desde a base "
+                        + "(main ou develop). Os commits exclusivos dela ficam destacados na tabela.");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Button refresh = new Button("Atualizar histórico");
         UiUtils.tooltip(refresh, "Lê novamente os commits da branch atual.");
         refresh.setOnAction(e -> workspace.refreshHistory());
-        HBox toolbar = new HBox(8, filterField, spacer, refresh);
+        HBox toolbar = new HBox(12, filterField, branchSummary, spacer, refresh);
         toolbar.setPadding(new Insets(8, 12, 8, 12));
         toolbar.setAlignment(Pos.CENTER_LEFT);
         filterField.setPrefWidth(320);
@@ -234,7 +249,116 @@ public class HistoryTab {
         graphCol.setMinWidth(width);
         graphCol.setPrefWidth(width);
         graphCol.setMaxWidth(width);
+        updateBranchSummary();
         table.refresh();
+    }
+
+    /**
+     * Calcula o trecho exclusivo da branch atual comparando os commits alcançáveis a partir
+     * do HEAD com os alcançáveis a partir da base (main/develop). Não depende da ordem
+     * cronológica do log, então funciona corretamente mesmo após merges.
+     */
+    private void updateBranchSummary() {
+        branchAhead.clear();
+        String current = workspace.getBranchLabel();
+        if (current == null || current.isEmpty() || "-".equals(current)) {
+            branchSummary.setText("");
+            return;
+        }
+        if ("HEAD destacado".equals(current) || "(sem branch)".equals(current)) {
+            branchSummary.setText(current + "  ·  nenhuma branch ativa");
+            return;
+        }
+        BranchType type = BranchType.fromName(current);
+        if (type.isPermanent()) {
+            branchSummary.setText("Sua branch: " + current + "  ·  branch principal");
+            return;
+        }
+
+        List<CommitInfo> commits = workspace.commits();
+        if (commits.isEmpty()) {
+            branchSummary.setText("Sua branch: " + current);
+            return;
+        }
+
+        String base = null;
+        String baseHash = null;
+        for (CommitInfo commit : commits) {
+            String found = baseRefOf(commit.getDecorations());
+            if (found != null) {
+                base = found;
+                baseHash = commit.getHash();
+                break;
+            }
+        }
+
+        if (baseHash == null) {
+            branchSummary.setText("Sua branch: " + current
+                    + "  ·  base main/develop ainda não aparece no histórico");
+            return;
+        }
+
+        Map<String, CommitInfo> byHash = new HashMap<>();
+        for (CommitInfo commit : commits) {
+            byHash.put(commit.getHash(), commit);
+        }
+        Set<String> headReach = reachable(commits.get(0).getHash(), byHash);
+        Set<String> baseReach = reachable(baseHash, byHash);
+        headReach.removeAll(baseReach);
+        branchAhead.addAll(headReach);
+
+        branchSummary.setText("Sua branch: " + current + "  ·  "
+                + branchAhead.size() + " commit" + (branchAhead.size() == 1 ? "" : "s")
+                + " desde " + base);
+    }
+
+    /** Todos os commits alcançáveis a partir de um hash, seguindo os pais carregados. */
+    private static Set<String> reachable(String start, Map<String, CommitInfo> byHash) {
+        Set<String> seen = new HashSet<>();
+        List<String> stack = new ArrayList<>();
+        stack.add(start);
+        while (!stack.isEmpty()) {
+            String hash = stack.remove(stack.size() - 1);
+            if (!seen.add(hash)) {
+                continue;
+            }
+            CommitInfo commit = byHash.get(hash);
+            if (commit != null) {
+                for (String parent : commit.getParents()) {
+                    if (byHash.containsKey(parent) && !seen.contains(parent)) {
+                        stack.add(parent);
+                    }
+                }
+            }
+        }
+        return seen;
+    }
+
+    /** Primeira ref permanente (main/develop, local ou remota) nas decorações do commit. */
+    private static String baseRefOf(String decorations) {
+        if (decorations == null) {
+            return null;
+        }
+        for (String raw : decorations.split(",")) {
+            String ref = raw.trim();
+            if (ref.startsWith("HEAD -> ")) {
+                ref = ref.substring("HEAD -> ".length()).trim();
+            }
+            if (ref.startsWith("origin/HEAD -> ")) {
+                ref = ref.substring("origin/HEAD -> ".length()).trim();
+            }
+            if (ref.isEmpty() || ref.startsWith("tag: ")) {
+                continue;
+            }
+            String plain = ref;
+            if (plain.startsWith("origin/") || plain.startsWith("upstream/")) {
+                plain = plain.substring(plain.lastIndexOf('/') + 1);
+            }
+            if ("main".equals(plain) || "develop".equals(plain)) {
+                return ref;
+            }
+        }
+        return null;
     }
 
     private void onCommitSelected(CommitInfo commit) {
@@ -395,8 +519,10 @@ public class HistoryTab {
             if (row == null || height <= 2) {
                 return;
             }
-            tip.setText("Grafo do histórico — ramo " + (row.lane() + 1)
-                    + (commit.isMerge() ? " (merge)" : "") + ".");
+            tip.setText("Commit " + commit.getShortHash() + " — linha " + (row.lane() + 1)
+                    + " do grafo" + (commit.isMerge() ? " (merge)" : "")
+                    + (commit.getDecorations().isEmpty() ? ""
+                            : "\nRefs: " + commit.getDecorations()));
 
             double cy = Math.floor(height / 2) + 0.5;
             double x = CommitGraph.laneX(row.lane());
@@ -429,7 +555,14 @@ public class HistoryTab {
                 }
             }
 
-            // Nó do commit: bolinha preenchida; em merges, um anel.
+            // Nó do commit: bolinha preenchida; em merges, um anel; no topo da branch, um halo.
+            boolean head = commit.getDecorations() != null
+                    && commit.getDecorations().contains("HEAD");
+            if (head) {
+                gc.setLineWidth(2);
+                gc.setStroke(CommitGraph.color(row.lane()).deriveColor(0, 1, 1, 0.45));
+                gc.strokeOval(x - 9, cy - 9, 18, 18);
+            }
             double radius = commit.isMerge() ? 4.5 : 4;
             if (commit.isMerge()) {
                 gc.setLineWidth(2.5);
@@ -475,44 +608,66 @@ public class HistoryTab {
         }
     }
 
-    /** Badge colorido com o tipo do commit (feat, fix, refactor...). */
-    private static final class TypeCell extends TableCell<CommitInfo, String> {
-        @Override
-        protected void updateItem(String value, boolean empty) {
-            super.updateItem(value, empty);
-            if (empty || value == null || getTableRow() == null || getTableRow().getItem() == null) {
-                setText(null);
-                setStyle("");
-                setTooltip(null);
-                return;
-            }
-            CommitInfo commit = (CommitInfo) getTableRow().getItem();
-            BranchType type = commitType(commit);
-            boolean identified = type.isIdentified() && !commit.isMerge();
-            String label = commit.isMerge() ? "merge"
-                    : identified ? type.getPrefix() : "commit";
-            setText(label);
-            if (!getStyleClass().contains("commit-type-badge")) {
-                getStyleClass().add("commit-type-badge");
-            }
-            setStyle("-fx-text-fill: " + (identified ? type.getColor() : "#9aa0a6") + ";");
-            UiUtils.setTooltip(this, identified ? type.getPrefix() + ": " + type.getDescription()
-                    : "Mensagem sem prefixo de tipo reconhecido.");
-        }
-    }
-
+    /**
+     * Mensagem do commit no estilo do VS Code: selos de tipo e de branch/tag antes do texto.
+     * As refs ficam na mesma célula para continuarem visíveis mesmo com a tabela estreita.
+     */
     private static final class MessageCell extends TableCell<CommitInfo, String> {
+
+        private final HBox box = new HBox(6);
+        private final Label badge = new Label();
+        private final HBox refs = new HBox(4);
+        private final Label text = new Label();
+
+        private MessageCell() {
+            box.setAlignment(Pos.CENTER_LEFT);
+            refs.setAlignment(Pos.CENTER_LEFT);
+            text.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(text, Priority.ALWAYS);
+            box.getChildren().addAll(badge, refs, text);
+            setGraphic(box);
+        }
+
         @Override
         protected void updateItem(String value, boolean empty) {
             super.updateItem(value, empty);
             if (empty || value == null) {
-                setText(null);
+                badge.setText(null);
+                refs.getChildren().clear();
+                text.setText(null);
                 setTooltip(null);
+                setGraphic(null);
                 return;
             }
-            setText(value);
+            setGraphic(box);
             CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
-            UiUtils.setTooltip(this, commit == null ? value : commit.getSubject());
+            if (commit == null) {
+                badge.setText(null);
+                refs.getChildren().clear();
+                text.setText(value);
+                UiUtils.setTooltip(this, value);
+                return;
+            }
+
+            BranchType type = commitType(commit);
+            boolean identified = type.isIdentified() && !commit.isMerge();
+            badge.setText(commit.isMerge() ? "merge" : identified ? type.getPrefix() : "commit");
+            if (!badge.getStyleClass().contains("commit-type-badge")) {
+                badge.getStyleClass().add("commit-type-badge");
+            }
+            badge.setStyle("-fx-text-fill: " + (identified ? type.getColor() : "#9aa0a6") + ";");
+
+            refs.getChildren().clear();
+            for (String ref : refsOf(commit.getDecorations())) {
+                refs.getChildren().add(refPill(ref));
+            }
+
+            text.setText(value);
+            String tip = commit.getSubject();
+            if (!commit.getDecorations().isEmpty()) {
+                tip = tip + "\n\nRefs: " + commit.getDecorations();
+            }
+            UiUtils.setTooltip(this, tip);
         }
     }
 
@@ -531,24 +686,73 @@ public class HistoryTab {
         }
     }
 
-    private static final class BranchCell extends TableCell<CommitInfo, String> {
-        @Override
-        protected void updateItem(String value, boolean empty) {
-            super.updateItem(value, empty);
-            if (empty || value == null) {
-                setText(null);
-                setStyle("");
-                setTooltip(null);
-                return;
-            }
-            setText(value);
-            BranchType type = BranchType.fromName(value);
-            setStyle(type.isIdentified() ? "-fx-text-fill: " + type.getColor() + ";" : "");
-            CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
-            String refs = commit == null ? "" : commit.getDecorations();
-            UiUtils.setTooltip(this, refs.isEmpty()
-                    ? "Commits listados pertencem à branch exibida no seletor do cabeçalho."
-                    : "Refs do commit: " + refs);
+    /** Separa as decorações do git em refs exibíveis, com HEAD primeiro. */
+    private static List<String> refsOf(String decorations) {
+        List<String> refs = new ArrayList<>();
+        if (decorations == null || decorations.trim().isEmpty()) {
+            return refs;
         }
+        for (String raw : decorations.split(",")) {
+            String ref = raw.trim();
+            if (ref.isEmpty()) {
+                continue;
+            }
+            boolean head = false;
+            if (ref.startsWith("HEAD -> ")) {
+                head = true;
+                ref = ref.substring("HEAD -> ".length()).trim();
+            } else if (ref.equals("HEAD")) {
+                head = true;
+            }
+            if (ref.startsWith("origin/HEAD -> ")) {
+                ref = ref.substring("origin/HEAD -> ".length()).trim();
+            }
+            if (ref.isEmpty() || ref.endsWith("/HEAD")) {
+                continue;
+            }
+            if (head && !refs.contains("HEAD")) {
+                refs.add("HEAD");
+            }
+            if (!refs.contains(ref)) {
+                refs.add(ref);
+            }
+        }
+        Collections.sort(refs, (a, b) -> Integer.compare(refRank(a), refRank(b)));
+        return refs;
+    }
+
+    private static int refRank(String ref) {
+        if ("HEAD".equals(ref)) {
+            return 0;
+        }
+        if (ref.startsWith("tag: ")) {
+            return 3;
+        }
+        return isRemoteRef(ref) ? 2 : 1;
+    }
+
+    private static boolean isRemoteRef(String ref) {
+        return ref.startsWith("origin/") || ref.startsWith("upstream/")
+                || ref.startsWith("refs/remotes/");
+    }
+
+    private static Label refPill(String ref) {
+        Label pill = new Label();
+        pill.getStyleClass().add("ref-pill");
+        if ("HEAD".equals(ref)) {
+            pill.setText("HEAD");
+            pill.getStyleClass().add("ref-pill-head");
+        } else if (ref.startsWith("tag: ")) {
+            pill.setText(ref.substring("tag: ".length()));
+            pill.getStyleClass().add("ref-pill-tag");
+        } else if (isRemoteRef(ref)) {
+            pill.setText(ref);
+            pill.getStyleClass().add("ref-pill-remote");
+        } else {
+            pill.setText(ref);
+            pill.getStyleClass().add("ref-pill-local");
+        }
+        pill.setMaxWidth(170);
+        return pill;
     }
 }

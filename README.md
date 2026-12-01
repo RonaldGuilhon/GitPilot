@@ -27,7 +27,7 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 | --- | --- |
 | **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir a pasta, atualizar |
 | **Alterações** | Marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
-| **Histórico** | Grafo de commits colorido, hash, tipo, mensagem, autor, data relativa e branch; filtrar, comparar commits e ver diff |
+| **Histórico** | Grafo de commits colorido, refs (branches/tags), hash, tipo, mensagem, autor e data relativa; filtrar, comparar commits e ver diff |
 | **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito |
 | **Tags** | Criar tags anotadas ou leves, fazer checkout, excluir |
 | **Remotes** | Adicionar, editar URL e remover |
@@ -55,16 +55,18 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 
 Dica: ao abrir a aba **Alterações**, o campo de mensagem de commit já recebe o foco.
 
-## Histórico de commits (estilo Gitea)
+## Histórico de commits (estilo Gitea + grafo do VS Code)
 
 A aba **Histórico** mostra, para cada commit:
 
 - **Grafo** colorido: cada cor é uma linha de desenvolvimento, os pontos são commits e as
   linhas ligam cada commit ao seu pai (inclusive merges).
 - **Hash** abreviado (clique para copiar o hash completo).
-- **Tipo** extraído do prefixo da mensagem (`feat`, `fix`, `refactor`, ...), com cor.
-- **Mensagem** (descrição sem o prefixo; o texto completo aparece no tooltip e no painel lateral).
-- **Autor**, **Atualizado** em data relativa (`agora`, `há 5 min`, `ontem`, `há 3 dias`) e **Branch**.
+- **Mensagem** com selo do tipo (`feat`, `fix`, `refactor`, ...) e as **refs** em selos:
+  `HEAD`, branches locais, branches remotas e tags. O nó do topo da branch atual recebe um halo.
+- **Autor** e **Atualizado** em data relativa (`agora`, `há 5 min`, `ontem`, `há 3 dias`).
+- No topo, **Sua branch: nome · N commits desde main/develop**. Os commits exclusivos da sua
+  branch ficam destacados na tabela, mostrando exatamente onde ela atua (como no grafo do VS Code).
 - Painel lateral com hash completo, autor/e-mail, data relativa e absoluta, branch e mensagem completa.
 
 Use o campo no topo para filtrar por hash, mensagem, autor ou branch (sem acentos). `Ctrl + F`
@@ -141,7 +143,7 @@ para mensagens especiais, como merges.
    de mensagem: `adiciona filtro por período no relatório`.
 8. Clique em **Criar commit** ou pressione `Ctrl + Enter`. O GitPilot salva:
    `feat: adiciona filtro por período no relatório`.
-9. Confira em **Histórico** (`Ctrl + 3`): hash, tipo, mensagem, autor, data relativa e branch.
+9. Confira em **Histórico** (`Ctrl + 3`): grafo, refs, hash, tipo, mensagem, autor e data relativa.
 10. Para publicar, use **Push** (`Ctrl + P`). O push nunca é automático.
 
 ## Configurações

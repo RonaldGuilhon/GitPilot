@@ -18,6 +18,7 @@
     -gp-success: #4caf50;
     -gp-warning: #e0a030;
     -gp-info: #8ab4f8;
+    -gp-branch-range: #23304a;
 
     -gp-diff-add-text: #7ee787;
     -gp-diff-add-bg: #1d2e1f;
@@ -161,6 +162,46 @@
     -fx-font-family: "Consolas", "Courier New", monospace;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
+}
+
+/* Selos de branch/tag do histórico, no estilo do grafo do VS Code. */
+.ref-pill {
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 10.5px;
+    -fx-padding: 1 7 1 7;
+    -fx-background-radius: 9;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+    -fx-background-color: -gp-panel-alt;
+    -fx-border-color: -gp-border;
+    -fx-text-fill: -gp-text;
+}
+
+.ref-pill-head {
+    -fx-background-color: -gp-accent;
+    -fx-border-color: -gp-accent;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+
+.ref-pill-local {
+    -fx-background-color: -gp-panel;
+}
+
+.ref-pill-remote {
+    -fx-background-color: transparent;
+    -fx-text-fill: -gp-text-dim;
+}
+
+.ref-pill-tag {
+    -fx-background-color: transparent;
+    -fx-border-color: -gp-warning;
+    -fx-text-fill: -gp-warning;
+}
+
+.branch-summary {
+    -fx-text-fill: -gp-text;
+    -fx-font-size: 11.5px;
 }
 
 .branch-preview {
@@ -324,6 +365,19 @@
 .history-pane .commit-graph-cell {
     -fx-padding: 0;
     -fx-background-color: transparent;
+}
+
+/* Trecho exclusivo da branch atual: mostra onde o trabalho dela acontece. */
+.history-pane .table-row-cell.branch-ahead {
+    -fx-background-color: -gp-branch-range;
+}
+
+.history-pane .table-row-cell.branch-ahead:odd {
+    -fx-background-color: derive(-gp-branch-range, 3%);
+}
+
+.history-pane .table-row-cell.branch-ahead:selected {
+    -fx-background-color: -gp-accent-dim;
 }
 
 /* ---------------- Diff ---------------- */
