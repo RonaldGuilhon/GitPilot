@@ -12,11 +12,14 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Servico central de integracao com o Git CLI.
@@ -55,31 +58,8 @@ public class GitService {
     }
 
     public GitResult run(File directory, List<String> args) {
-        List<String> command = new ArrayList<>();
-        command.add(gitExecutable);
-        if (directory != null) {
-            command.add("-C");
-            command.add(directory.getAbsolutePath());
-        }
-        command.add("-c");
-        command.add("core.quotepath=false");
-        command.add("-c");
-        command.add("color.ui=false");
-        command.addAll(args);
-
-        Process process;
-        try {
-            ProcessBuilder builder = new ProcessBuilder(command);
-            if (directory != null && directory.isDirectory()) {
-                builder.directory(directory);
-            }
-            builder.environment().put("GIT_TERMINAL_PROMPT", "0");
-            builder.environment().put("GCM_INTERACTIVE", "auto");
-            process = builder.start();
-        } catch (IOException e) {
-            throw new GitException("Não foi possível executar o Git ('" + gitExecutable
-                    + "'): " + e.getMessage(), e);
-        }
+        List<String> command = buildCommand(directory, args);
+        Process process = start(directory, command);
 
         final String[] out = new String[1];
         final String[] err = new String[1];
@@ -101,6 +81,39 @@ public class GitService {
         return new GitResult(command, exit, out[0], err[0]);
     }
 
+    /**
+     * Executa o Git entregando cada linha da saida a um ouvinte enquanto o processo roda,
+     * permitindo exibir progresso em tempo real. O processo iniciado e publicado em
+     * {@code processRef} para que a interface possa cancelar a operacao.
+     */
+    public GitResult runStreaming(File directory, List<String> args, LineListener listener,
+            AtomicReference<Process> processRef) {
+        List<String> command = buildCommand(directory, args);
+        Process process = start(directory, command);
+        if (processRef != null) {
+            processRef.set(process);
+        }
+
+        StreamPump outPump = new StreamPump(process.getInputStream(), listener);
+        StreamPump errPump = new StreamPump(process.getErrorStream(), listener);
+        Thread outThread = new Thread(outPump, "gitpilot-stdout");
+        Thread errThread = new Thread(errPump, "gitpilot-stderr");
+        outThread.start();
+        errThread.start();
+
+        int exit;
+        try {
+            exit = process.waitFor();
+            outThread.join();
+            errThread.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            process.destroy();
+            throw new GitException("Execucao do Git interrompida.", e);
+        }
+        return new GitResult(command, exit, outPump.text(), errPump.text());
+    }
+
     /** Executa e lanca GitException caso o Git retorne erro. */
     public GitResult runChecked(File directory, String operation, String... args) {
         GitResult result = run(directory, args);
@@ -112,6 +125,36 @@ public class GitService {
             throw new GitException(operation + " falhou: " + detail, result);
         }
         return result;
+    }
+
+    private List<String> buildCommand(File directory, List<String> args) {
+        List<String> command = new ArrayList<>();
+        command.add(gitExecutable);
+        if (directory != null) {
+            command.add("-C");
+            command.add(directory.getAbsolutePath());
+        }
+        command.add("-c");
+        command.add("core.quotepath=false");
+        command.add("-c");
+        command.add("color.ui=false");
+        command.addAll(args);
+        return command;
+    }
+
+    private Process start(File directory, List<String> command) {
+        try {
+            ProcessBuilder builder = new ProcessBuilder(command);
+            if (directory != null && directory.isDirectory()) {
+                builder.directory(directory);
+            }
+            builder.environment().put("GIT_TERMINAL_PROMPT", "0");
+            builder.environment().put("GCM_INTERACTIVE", "auto");
+            return builder.start();
+        } catch (IOException e) {
+            throw new GitException("Não foi possível executar o Git ('" + gitExecutable
+                    + "'): " + e.getMessage(), e);
+        }
     }
 
     public String gitVersion() {
@@ -727,7 +770,12 @@ public class GitService {
     // Clone
     // ------------------------------------------------------------------
 
-    public void cloneRepository(String url, File target) {
+    /**
+     * Clona um repositorio remoto informando cada linha da saida (progresso) ao ouvinte
+     * e publicando o processo em {@code processRef} para permitir cancelamento.
+     */
+    public GitResult cloneRepository(String url, File target, LineListener listener,
+            AtomicReference<Process> processRef) {
         List<String> args = new ArrayList<>();
         args.add("clone");
         args.add("--progress");
@@ -735,7 +783,15 @@ public class GitService {
         if (target != null) {
             args.add(target.getAbsolutePath());
         }
-        runChecked(null, "Clone", args.toArray(new String[0]));
+        GitResult result = runStreaming(null, args, listener, processRef);
+        if (!result.isSuccess()) {
+            String detail = result.message();
+            if (detail.isEmpty()) {
+                detail = "codigo de saida " + result.getExitCode();
+            }
+            throw new GitException("Clone falhou: " + detail, result);
+        }
+        return result;
     }
 
     // ------------------------------------------------------------------
@@ -754,6 +810,11 @@ public class GitService {
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
+
+    /** Recebe cada linha da saida de um processo Git em execucao (progresso em tempo real). */
+    public interface LineListener {
+        void onLine(String line);
+    }
 
     private String[] splitRecords(String output) {
         String cleaned = output.replace("\r\n", "\n");
@@ -793,6 +854,57 @@ public class GitService {
             } catch (IOException e) {
                 target[0] = "";
             }
+        }
+    }
+
+    /**
+     * Le um stream em UTF-8 entregando cada linha ao ouvinte, acumulando tambem o texto
+     * completo. Quebras de linha (\n) e retorno de carro (\r, usado pelo progresso do Git)
+     * encerram uma linha.
+     */
+    private static final class StreamPump implements Runnable {
+        private final InputStream in;
+        private final LineListener listener;
+        private final StringBuilder full = new StringBuilder();
+
+        StreamPump(InputStream in, LineListener listener) {
+            this.in = in;
+            this.listener = listener;
+        }
+
+        @Override
+        public void run() {
+            try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+                StringBuilder line = new StringBuilder();
+                int c;
+                while ((c = reader.read()) != -1) {
+                    char ch = (char) c;
+                    if (ch == '\n' || ch == '\r') {
+                        emit(line);
+                    } else {
+                        line.append(ch);
+                    }
+                }
+                emit(line);
+            } catch (IOException e) {
+                // Saida incompleta: o resultado final indicara o erro do processo.
+            }
+        }
+
+        private void emit(StringBuilder line) {
+            if (line.length() == 0) {
+                return;
+            }
+            String text = line.toString();
+            line.setLength(0);
+            full.append(text).append('\n');
+            if (listener != null) {
+                listener.onLine(text);
+            }
+        }
+
+        String text() {
+            return full.toString();
         }
     }
 }

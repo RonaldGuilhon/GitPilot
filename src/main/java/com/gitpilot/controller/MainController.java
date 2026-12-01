@@ -11,6 +11,7 @@ import com.gitpilot.util.Async;
 import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
 import com.gitpilot.view.CloneDialog;
+import com.gitpilot.view.CloneProgressDialog;
 import com.gitpilot.view.FormDialog;
 import com.gitpilot.view.RepositoryCell;
 import com.gitpilot.view.ShortcutsDialog;
@@ -53,6 +54,7 @@ import javafx.stage.Stage;
 import java.awt.Desktop;
 import java.io.File;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Controlador da janela principal: menu lateral, painel superior e abas.
@@ -382,17 +384,37 @@ public class MainController {
         }
 
         workspace.busyProperty().set(true);
+
+        CloneProgressDialog progress = new CloneProgressDialog(stage, url, target);
+        AtomicReference<Process> processRef = new AtomicReference<>();
+        final boolean[] cancelled = {false};
+        progress.setOnCancel(() -> {
+            cancelled[0] = true;
+            Process process = processRef.get();
+            if (process != null) {
+                process.destroy();
+            }
+        });
+        progress.show();
+
         Async.run(() -> {
             String error = null;
             try {
-                context.getGitService().cloneRepository(url, target);
+                context.getGitService().cloneRepository(url, target, progress::appendLine, processRef);
             } catch (Throwable t) {
                 error = t.getMessage();
             }
-            context.getActivityService().log(null, "Clone", error == null, error == null ? url : error);
             final String failure = error;
+            final boolean wasCancelled = cancelled[0];
+            context.getActivityService().log(null, "Clone", failure == null,
+                    failure == null ? url : failure);
             Async.ui(() -> {
                 workspace.busyProperty().set(false);
+                progress.close();
+                if (wasCancelled) {
+                    UiUtils.info("Clonar repositório", "A clonagem foi cancelada.");
+                    return;
+                }
                 if (failure != null) {
                     UiUtils.error("Clonar repositório", failure);
                     return;
