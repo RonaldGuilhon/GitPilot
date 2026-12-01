@@ -7,6 +7,7 @@ import com.gitpilot.service.AppContext;
 import com.gitpilot.service.WorkspaceService;
 import com.gitpilot.util.Async;
 import com.gitpilot.util.CommitGraph;
+import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
 import com.gitpilot.view.DiffView;
 
@@ -26,6 +27,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
@@ -60,6 +62,7 @@ public class HistoryTab {
     private final Label dateLabel = new Label();
     private final Label branchDetailLabel = new Label();
     private CommitGraph graph = CommitGraph.build(Collections.<CommitInfo>emptyList());
+    private final TableColumn<CommitInfo, String> graphCol = new TableColumn<>();
 
     public HistoryTab(AppContext context, WorkspaceService workspace) {
         this.context = context;
@@ -71,21 +74,18 @@ public class HistoryTab {
         table.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
         table.setFixedCellSize(30);
 
-        workspace.commits().addListener((javafx.collections.ListChangeListener<CommitInfo>) c -> {
-            graph = CommitGraph.build(workspace.commits());
-            table.refresh();
-        });
+        workspace.commits().addListener((javafx.collections.ListChangeListener<CommitInfo>) c -> rebuildGraph());
 
-        TableColumn<CommitInfo, String> graphCol = new TableColumn<>();
         Label graphHeader = new Label("Grafo");
         UiUtils.setTooltip(graphHeader,
-                "Grafo de commits: cada cor representa uma linha de desenvolvimento. "
-                        + "Os pontos são commits e as linhas mostram o pai de cada um.");
+                "Grafo de commits: cada cor representa um ramo. Os pontos são commits e as "
+                        + "linhas mostram o pai de cada um.");
         graphCol.setGraphic(graphHeader);
         graphCol.setCellFactory(column -> new GraphCell());
-        graphCol.setPrefWidth(110);
-        graphCol.setMinWidth(70);
         graphCol.setSortable(false);
+        graphCol.setResizable(false);
+        graphCol.setMinWidth(60);
+        graphCol.setPrefWidth(60);
 
         TableColumn<CommitInfo, String> hashCol = new TableColumn<>("Hash");
         hashCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getShortHash()));
@@ -224,6 +224,17 @@ public class HistoryTab {
                     || normalize(c.getAuthor()).contains(query)
                     || normalize(branchOf(c)).contains(query);
         });
+        rebuildGraph();
+    }
+
+    /** Recalcula o grafo para a lista visível e ajusta a largura da coluna. */
+    private void rebuildGraph() {
+        graph = CommitGraph.build(filtered);
+        double width = Math.max(60, graph.width());
+        graphCol.setMinWidth(width);
+        graphCol.setPrefWidth(width);
+        graphCol.setMaxWidth(width);
+        table.refresh();
     }
 
     private void onCommitSelected(CommitInfo commit) {
@@ -344,56 +355,93 @@ public class HistoryTab {
                 : workspace.getCurrentRepository().getDirectory();
     }
 
-    /** Coluna com o grafo de commits desenhado em um canvas por linha. */
+    /**
+     * Coluna com o grafo de commits. O canvas ocupa a célula inteira (sem margens) para que
+     * as linhas de uma linha da tabela se liguem exatamente às da linha seguinte.
+     */
     private final class GraphCell extends TableCell<CommitInfo, String> {
-        private final Canvas canvas = new Canvas(110, 30);
+
+        private final Canvas canvas = new Canvas();
+        private final Tooltip tip = new Tooltip();
 
         private GraphCell() {
+            getStyleClass().add("commit-graph-cell");
+            tip.setWrapText(true);
+            tip.setPrefWidth(300);
+            tip.setMaxWidth(340);
+            PopupFixer.watch(tip);
+            setTooltip(tip);
+            canvas.widthProperty().bind(widthProperty());
+            canvas.heightProperty().bind(heightProperty());
+            canvas.widthProperty().addListener((o, old, value) -> draw());
+            canvas.heightProperty().addListener((o, old, value) -> draw());
             setGraphic(canvas);
         }
 
         @Override
         protected void updateItem(String value, boolean empty) {
             super.updateItem(value, empty);
+            draw();
+        }
+
+        private void draw() {
             GraphicsContext gc = canvas.getGraphicsContext2D();
-            gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+            double width = canvas.getWidth();
+            double height = canvas.getHeight();
+            gc.clearRect(0, 0, width, height);
+
             CommitInfo commit = getTableRow() == null ? null : (CommitInfo) getTableRow().getItem();
-            if (empty || commit == null) {
-                setTooltip(null);
+            CommitGraph.Row row = isEmpty() || commit == null ? null : graph.row(commit.getHash());
+            if (row == null || height <= 2) {
                 return;
             }
+            tip.setText("Grafo do histórico — ramo " + (row.lane() + 1)
+                    + (commit.isMerge() ? " (merge)" : "") + ".");
 
-            int lane = graph.lane(commit.getHash());
-            double x = 14 + lane * 16;
-            double cy = canvas.getHeight() / 2;
-            javafx.scene.paint.Color color = graph.color(lane);
-
+            double cy = Math.floor(height / 2) + 0.5;
+            double x = CommitGraph.laneX(row.lane());
             gc.setLineWidth(2);
-            if (graph.hasChild(commit.getHash())) {
-                gc.setStroke(color);
+
+            // Ramos paralelos que apenas atravessam a linha, de cima a baixo.
+            for (Integer lane : row.passThroughLanes()) {
+                double lx = CommitGraph.laneX(lane);
+                gc.setStroke(CommitGraph.color(lane));
+                gc.strokeLine(lx, 0, lx, height);
+            }
+
+            // Linha que chega ao commit, vinda do filho na linha de cima.
+            if (row.hasIncoming()) {
+                gc.setStroke(CommitGraph.color(row.lane()));
                 gc.strokeLine(x, 0, x, cy);
             }
-            for (Integer parentLane : graph.parentLanes(commit.getHash())) {
-                double px = 14 + parentLane * 16;
-                gc.setStroke(graph.color(parentLane));
-                if (Math.abs(px - x) < 1) {
-                    gc.strokeLine(x, cy, px, canvas.getHeight());
+
+            // Ligação com cada pai: reta quando a faixa é a mesma, curva ao trocar de faixa.
+            for (Integer lane : row.parentLanes()) {
+                double px = CommitGraph.laneX(lane);
+                gc.setStroke(CommitGraph.color(lane));
+                if (Math.abs(px - x) < 0.5) {
+                    gc.strokeLine(x, cy, px, height);
                 } else {
-                    double elbow = cy + 7;
-                    gc.strokeLine(x, cy, x, elbow);
-                    gc.strokeLine(x, elbow, px, elbow);
-                    gc.strokeLine(px, elbow, px, canvas.getHeight());
+                    gc.beginPath();
+                    gc.moveTo(x, cy);
+                    gc.quadraticCurveTo(x, cy + (height - cy) * 0.55, px, height);
+                    gc.stroke();
                 }
             }
 
-            gc.setFill(color);
-            gc.fillOval(x - 5, cy - 5, 10, 10);
-            gc.setStroke(javafx.scene.paint.Color.web("#8a9099"));
-            gc.setLineWidth(1);
-            gc.strokeOval(x - 5, cy - 5, 10, 10);
-
-            UiUtils.setTooltip(this, "Grafo do histórico — linha " + (lane + 1)
-                    + (commit.isMerge() ? " (merge)" : "") + ".");
+            // Nó do commit: bolinha preenchida; em merges, um anel.
+            double radius = commit.isMerge() ? 4.5 : 4;
+            if (commit.isMerge()) {
+                gc.setLineWidth(2.5);
+                gc.setStroke(CommitGraph.color(row.lane()));
+                gc.strokeOval(x - radius, cy - radius, radius * 2, radius * 2);
+            } else {
+                gc.setLineWidth(1);
+                gc.setFill(CommitGraph.color(row.lane()));
+                gc.fillOval(x - radius, cy - radius, radius * 2, radius * 2);
+                gc.setStroke(CommitGraph.color(row.lane()).darker());
+                gc.strokeOval(x - radius, cy - radius, radius * 2, radius * 2);
+            }
         }
     }
 

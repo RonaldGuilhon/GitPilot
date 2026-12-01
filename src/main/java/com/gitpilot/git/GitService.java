@@ -361,6 +361,8 @@ public class GitService {
         List<String> args = new ArrayList<>();
         args.add("log");
         args.add("--max-count=" + maxCount);
+        // Garante que nenhum pai apareça antes dos filhos, requisito do grafo do histórico.
+        args.add("--date-order");
         args.add("--date=iso-strict");
         args.add("--pretty=format:" + LOG_FORMAT);
         if (ref != null && !ref.isEmpty()) {
@@ -759,7 +761,13 @@ public class GitService {
     }
 
     private String[] splitFields(String record) {
-        return record.split(String.valueOf(FIELD), -1);
+        String[] fields = record.split(String.valueOf(FIELD), -1);
+        // O git separa os registros de --pretty=format com uma quebra de linha, que fica
+        // no inicio do primeiro campo (hash, nome da ref ou da tag) de cada registro.
+        if (fields.length > 0) {
+            fields[0] = fields[0].trim();
+        }
+        return fields;
     }
 
     /** Lê um stream em UTF-8 dentro de uma thread (evita deadlock do pipe). */

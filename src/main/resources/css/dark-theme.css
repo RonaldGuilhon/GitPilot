@@ -310,6 +310,22 @@
     -fx-text-fill: #ffffff;
 }
 
+/* ---------------- Grafo de commits (aba Histórico) ---------------- */
+
+/* Sem borda entre as linhas: as faixas do grafo precisam encostar de uma linha a outra. */
+.history-pane .table-row-cell,
+.history-pane .table-row-cell:odd,
+.history-pane .table-row-cell:selected {
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+/* O canvas do grafo ocupa a célula inteira, sem margens verticais. */
+.history-pane .commit-graph-cell {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+
 /* ---------------- Diff ---------------- */
 
 .diff-view {
