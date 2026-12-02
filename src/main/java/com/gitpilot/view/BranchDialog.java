@@ -195,7 +195,7 @@ public final class BranchDialog {
             }
             setText(item.getPrefix() + "  —  " + item.getLabel());
             setStyle("-fx-text-fill: " + item.getColor() + ";");
-            setTooltip(new javafx.scene.control.Tooltip(item.getDescription()));
+            UiUtils.setTooltip(this, item.getDescription());
         }
     }
 }

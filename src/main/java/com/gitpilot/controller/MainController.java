@@ -873,7 +873,7 @@ public class MainController {
             }
             setText(label);
             setStyle(type.isIdentified() ? "-fx-text-fill: " + type.getColor() + ";" : "");
-            setTooltip(new javafx.scene.control.Tooltip(type.getDescription()));
+            UiUtils.setTooltip(this, type.getDescription());
         }
     }
 }
