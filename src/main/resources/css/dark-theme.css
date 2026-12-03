@@ -5,20 +5,21 @@
  */
 
 .root {
-    -gp-bg: #1b1c1f;
-    -gp-bg-alt: #212327;
-    -gp-panel: #26282d;
-    -gp-panel-alt: #2d3036;
-    -gp-border: #3a3d44;
-    -gp-text: #e8eaed;
-    -gp-text-dim: #9aa0a6;
-    -gp-accent: #4c8bf5;
-    -gp-accent-dim: #2f5ea8;
-    -gp-danger: #f2545b;
-    -gp-success: #4caf50;
-    -gp-warning: #e0a030;
-    -gp-info: #8ab4f8;
-    -gp-branch-range: #23304a;
+    -gp-bg: #191a1e;
+    -gp-bg-alt: #141519;
+    -gp-panel: #21242d;
+    -gp-panel-alt: #262a33;
+    -gp-border: #333842;
+    -gp-text: #c9ced6;
+    -gp-text-dim: #8b919b;
+    -gp-accent: #3fa9c9;
+    -gp-accent-dim: #1b3a4a;
+    -gp-on-accent: #0d1117;
+    -gp-danger: #e5676e;
+    -gp-success: #57b85c;
+    -gp-warning: #dfa63f;
+    -gp-info: #7cc7e0;
+    -gp-branch-range: #1b2b35;
 
     -gp-diff-add-text: #7ee787;
     -gp-diff-add-bg: #1d2e1f;
@@ -180,7 +181,7 @@
 .ref-pill-head {
     -fx-background-color: -gp-accent;
     -fx-border-color: -gp-accent;
-    -fx-text-fill: #ffffff;
+    -fx-text-fill: -gp-on-accent;
     -fx-font-weight: bold;
 }
 
@@ -267,7 +268,7 @@
 
 .primary-button {
     -fx-background-color: -gp-accent;
-    -fx-text-fill: #ffffff;
+    -fx-text-fill: -gp-on-accent;
     -fx-border-color: -gp-accent;
 }
 
@@ -281,7 +282,7 @@
 }
 
 .danger-button:hover {
-    -fx-background-color: -gp-danger;
+    -fx-background-color: derive(-gp-danger, -25%);
     -fx-text-fill: #ffffff;
 }
 
@@ -552,4 +553,98 @@
 
 .check-box {
     -fx-text-fill: -gp-text;
+}
+
+/* ---------------- Espaço de trabalho (3 painéis) ---------------- */
+
+.workspace-split {
+    -fx-background-color: -gp-bg;
+    -fx-padding: 0;
+}
+
+.refs-panel {
+    -fx-background-color: -gp-bg-alt;
+    -fx-border-color: transparent -gp-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+.refs-heading {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+}
+
+.refs-refresh {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-size: 13px;
+    -fx-padding: 1 6 1 6;
+}
+
+.refs-refresh:hover {
+    -fx-background-color: -gp-panel;
+    -fx-text-fill: -gp-text;
+}
+
+.refs-section {
+    -fx-background-color: transparent;
+}
+
+.refs-section > .title {
+    -fx-background-color: transparent;
+    -fx-padding: 4 6 4 6;
+}
+
+.refs-section > .title > .text {
+    -fx-fill: -gp-text-dim;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+}
+
+.refs-section > .title > .arrow-button > .arrow {
+    -fx-background-color: -gp-text-dim;
+}
+
+.refs-section > *.content {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0 0 4 0;
+}
+
+.refs-list {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.refs-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -gp-text;
+    -fx-padding: 4 8 4 8;
+    -fx-font-size: 12px;
+}
+
+.refs-list .list-cell:filled:hover {
+    -fx-background-color: -gp-panel;
+}
+
+.refs-list .list-cell:filled:selected {
+    -fx-background-color: -gp-accent-dim;
+}
+
+.ref-name {
+    -fx-text-fill: -gp-text;
+}
+
+.ref-name-current {
+    -fx-text-fill: -gp-accent;
+    -fx-font-weight: bold;
+}
+
+.ref-hash {
+    -fx-text-fill: -gp-text-dim;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 10.5px;
 }

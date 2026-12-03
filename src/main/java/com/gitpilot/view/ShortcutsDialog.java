@@ -41,8 +41,8 @@ public final class ShortcutsDialog {
         row = add(grid, row, "Criar commit com a mensagem digitada", "Ctrl + Enter");
         row = add(grid, row, "Alternar tema claro/escuro", "Ctrl + T");
         row = add(grid, row, "Abrir configurações", "Ctrl + ,");
-        row = add(grid, row, "Ir para Dashboard / Alterações / Histórico / Branches / Tags / Remotes / Atividade",
-                "Ctrl + 1 até Ctrl + 7");
+        row = add(grid, row, "Ir para Repositório / Dashboard / Branches / Tags / Remotes / Atividade",
+                "Ctrl + 1 até Ctrl + 6");
 
         dialog.getDialogPane().setContent(grid);
         dialog.getDialogPane().setMinWidth(620);

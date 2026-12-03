@@ -26,8 +26,9 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 | Área | Ações principais |
 | --- | --- |
 | **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir a pasta, atualizar |
-| **Alterações** | Marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
-| **Histórico** | Grafo de commits colorido, refs (branches/tags), hash, tipo, mensagem, autor e data relativa; filtrar, comparar commits e ver diff |
+| **Repositório** | Espaço de trabalho em três painéis: referências LOCAL/REMOTE/TAGS à esquerda, grafo de commits no centro e alterações/commit embaixo |
+| **Alterações e commit** | No painel inferior: marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
+| **Grafo de commits** | Refs (branches/tags), hash, tipo, mensagem, autor e data relativa; filtrar, comparar commits e ver diff |
 | **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito |
 | **Tags** | Criar tags anotadas ou leves, fazer checkout, excluir |
 | **Remotes** | Adicionar, editar URL e remover |
@@ -40,7 +41,7 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 
 | Atalho | Ação |
 | --- | --- |
-| `Ctrl + F` | Buscar repositório (ou filtrar Atividade/Histórico, conforme a aba) |
+| `Ctrl + F` | Buscar repositório (ou filtrar Atividade/commits, conforme a aba) |
 | `Ctrl + Shift + A` | Adicionar repositório existente |
 | `Ctrl + Shift + C` | Clonar repositório |
 | `F5` | Atualizar status, branches e histórico |
@@ -50,14 +51,15 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 | `Ctrl + Enter` | Criar commit |
 | `Ctrl + T` | Alternar tema claro/escuro |
 | `Ctrl + ,` | Configurações |
-| `Ctrl + 1` … `Ctrl + 7` | Alternar entre as abas |
+| `Ctrl + 1` … `Ctrl + 6` | Alternar entre as abas |
 | `F1` | Ajuda com atalhos |
 
-Dica: ao abrir a aba **Alterações**, o campo de mensagem de commit já recebe o foco.
+Dica: as branches e tags da lateral aceitam duplo clique para alternar de branch. O campo de
+mensagem de commit fica sempre visível na parte inferior do espaço de trabalho.
 
 ## Histórico de commits (estilo Gitea + grafo do VS Code)
 
-A aba **Histórico** mostra, para cada commit:
+O espaço de trabalho **Repositório** mostra, para cada commit:
 
 - **Grafo** colorido: cada cor é uma linha de desenvolvimento, os pontos são commits e as
   linhas ligam cada commit ao seu pai (inclusive merges).
@@ -70,7 +72,7 @@ A aba **Histórico** mostra, para cada commit:
 - Painel lateral com hash completo, autor/e-mail, data relativa e absoluta, branch e mensagem completa.
 
 Use o campo no topo para filtrar por hash, mensagem, autor ou branch (sem acentos). `Ctrl + F`
-foca esse campo quando a aba Histórico está ativa. Também é possível comparar dois commits e
+foca esse campo quando o painel Repositório está ativo. Também é possível comparar dois commits e
 abrir o diff completo ou o diff de um arquivo.
 
 ## Convenção de branches (padrão Gitea da empresa)
@@ -113,9 +115,9 @@ são reconhecidas. Renomear uma branch fora do padrão pede confirmação.
 
 ## Mensagens de commit
 
-A aba **Alterações** tem um seletor **Tipo do commit**, sugerido automaticamente a partir da
-branch ativa (`rsimplicio/fix/x` sugere `fix`). Escreva apenas a descrição: o GitPilot aplica
-o prefixo no formato Conventional Commits.
+O painel de alterações, na parte inferior do **Repositório**, tem um seletor **Tipo do commit**,
+sugerido automaticamente a partir da branch ativa (`rsimplicio/fix/x` sugere `fix`). Escreva apenas
+a descrição: o GitPilot aplica o prefixo no formato Conventional Commits.
 
 ```
 feat: adiciona filtro por período no relatório
@@ -131,19 +133,19 @@ para mensagens especiais, como merges.
 ## Fluxo completo: nova branch + commit
 
 1. Abra o repositório (último projeto é restaurado automaticamente).
-2. Vá em **Branches** (`Ctrl + 4`) → **Nova branch guiada**.
+2. Vá em **Branches** (`Ctrl + 3`) → **Nova branch guiada**.
 3. Confira o **desenvolvedor** (preenchido automaticamente), escolha o **tipo** e digite a
    **descrição**. A prévia mostra o nome, que é validado antes de habilitar o botão.
    Exemplo: `rsimplicio/feat/relatorio-rejeito-mensal-attrition`.
 4. Deixe **Alternar para a branch após criar** marcado e clique em **Criar branch**.
 5. Faça as alterações no código.
-6. Vá em **Alterações** (`Ctrl + 2`), marque o checkbox dos arquivos desejados e clique em
-   **Preparar selecionados** (ou **Preparar tudo**).
+6. No painel inferior do **Repositório** (`Ctrl + 1`), marque o checkbox dos arquivos desejados e
+   clique em **Preparar selecionados** (ou **Preparar tudo**).
 7. Confira o **Tipo do commit** (já sugerido pela branch) e escreva apenas a descrição no campo
    de mensagem: `adiciona filtro por período no relatório`.
 8. Clique em **Criar commit** ou pressione `Ctrl + Enter`. O GitPilot salva:
    `feat: adiciona filtro por período no relatório`.
-9. Confira em **Histórico** (`Ctrl + 3`): grafo, refs, hash, tipo, mensagem, autor e data relativa.
+9. Confira no grafo do **Repositório** (`Ctrl + 1`): refs, hash, tipo, mensagem, autor e data relativa.
 10. Para publicar, use **Push** (`Ctrl + P`). O push nunca é automático.
 
 ## Configurações

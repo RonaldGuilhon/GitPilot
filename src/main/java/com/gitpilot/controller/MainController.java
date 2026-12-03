@@ -16,6 +16,7 @@ import com.gitpilot.view.FormDialog;
 import com.gitpilot.view.RepositoryCell;
 import com.gitpilot.view.ShortcutsDialog;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
@@ -23,6 +24,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -36,6 +38,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
@@ -89,9 +92,8 @@ public class MainController {
     private final DashboardTab dashboardTab;
     private final ActivityTab activityTab;
 
+    private Tab workspaceTabPane;
     private Tab dashboardTabPane;
-    private Tab changesTabPane;
-    private Tab historyTabPane;
     private Tab branchesTabPane;
     private Tab tagsTabPane;
     private Tab remotesTabPane;
@@ -341,7 +343,7 @@ public class MainController {
         context.rememberRepository(repo.getPath());
         workspace.open(repo);
         reloadRepositories();
-        tabPane.getSelectionModel().select(changesTabPane);
+        tabPane.getSelectionModel().select(workspaceTabPane);
     }
 
     private void addRepository() {
@@ -704,31 +706,62 @@ public class MainController {
     }
 
     private void buildTabs() {
+        workspaceTabPane = new Tab("Repositório", buildWorkspace());
         dashboardTabPane = new Tab("Dashboard", dashboardTab.getContent());
-        changesTabPane = new Tab("Alterações", changesTab.getContent());
-        historyTabPane = new Tab("Histórico", historyTab.getContent());
         branchesTabPane = new Tab("Branches", branchesTab.getContent());
         tagsTabPane = new Tab("Tags", tagsTab.getContent());
         remotesTabPane = new Tab("Remotes", remotesTab.getContent());
         activityTabPane = new Tab("Atividade", activityTab.getContent());
-        Tab[] tabs = new Tab[]{dashboardTabPane, changesTabPane, historyTabPane,
-                branchesTabPane, tagsTabPane, remotesTabPane, activityTabPane};
+        Tab[] tabs = new Tab[]{workspaceTabPane, dashboardTabPane, branchesTabPane,
+                tagsTabPane, remotesTabPane, activityTabPane};
         for (Tab tab : tabs) {
             tab.setClosable(false);
         }
-        tabPane.getTabs().setAll(dashboardTabPane, changesTabPane, historyTabPane,
-                branchesTabPane, tagsTabPane, remotesTabPane, activityTabPane);
+        tabPane.getTabs().setAll(tabs);
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabPane.getSelectionModel().select(changesTabPane);
+        tabPane.getSelectionModel().select(workspaceTabPane);
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, old, tab) -> {
             if (tab == dashboardTabPane) {
                 dashboardTab.refresh();
             } else if (tab == activityTabPane) {
                 activityTab.refresh();
-            } else if (tab == changesTabPane) {
-                changesTab.focusMessage();
             }
         });
+    }
+
+    /**
+     * Espaço de trabalho em três painéis no estilo do GitKraken: referências
+     * (LOCAL/REMOTE/TAGS) à esquerda, histórico no centro e alterações/commit embaixo.
+     */
+    private Node buildWorkspace() {
+        RefsPanel refsPanel = new RefsPanel(workspace, this::checkoutBranch);
+
+        Node history = historyTab.getContent();
+        Node changes = changesTab.getContent();
+        if (history instanceof Region) {
+            ((Region) history).setMinHeight(160);
+        }
+        if (changes instanceof Region) {
+            ((Region) changes).setMinHeight(230);
+        }
+
+        SplitPane vertical = new SplitPane(history, changes);
+        vertical.setOrientation(Orientation.VERTICAL);
+        vertical.setDividerPositions(0.56);
+        vertical.getStyleClass().add("workspace-split");
+
+        Node refs = refsPanel.getContent();
+        SplitPane horizontal = new SplitPane(refs, vertical);
+        horizontal.setDividerPositions(0.18);
+        horizontal.getStyleClass().add("workspace-split");
+        SplitPane.setResizableWithParent(refs, false);
+
+        // O divisor só pode ser posicionado depois que o SplitPane recebe tamanho.
+        Platform.runLater(() -> {
+            horizontal.setDividerPositions(0.18);
+            vertical.setDividerPositions(0.56);
+        });
+        return horizontal;
     }
 
     private Node buildWelcomePane() {
@@ -784,7 +817,7 @@ public class MainController {
                 () -> {
                     if (tabPane.getSelectionModel().getSelectedItem() == activityTabPane) {
                         activityTab.focusFilter();
-                    } else if (tabPane.getSelectionModel().getSelectedItem() == historyTabPane) {
+                    } else if (tabPane.getSelectionModel().getSelectedItem() == workspaceTabPane) {
                         historyTab.focusFilter();
                     } else {
                         searchField.requestFocus();
@@ -807,9 +840,9 @@ public class MainController {
                 this::openSettings);
 
         KeyCode[] tabKeys = new KeyCode[]{KeyCode.DIGIT1, KeyCode.DIGIT2, KeyCode.DIGIT3,
-                KeyCode.DIGIT4, KeyCode.DIGIT5, KeyCode.DIGIT6, KeyCode.DIGIT7};
-        Tab[] tabs = new Tab[]{dashboardTabPane, changesTabPane, historyTabPane,
-                branchesTabPane, tagsTabPane, remotesTabPane, activityTabPane};
+                KeyCode.DIGIT4, KeyCode.DIGIT5, KeyCode.DIGIT6};
+        Tab[] tabs = new Tab[]{workspaceTabPane, dashboardTabPane, branchesTabPane,
+                tagsTabPane, remotesTabPane, activityTabPane};
         for (int i = 0; i < tabs.length; i++) {
             final Tab target = tabs[i];
             scene.getAccelerators().put(new KeyCodeCombination(tabKeys[i], KeyCombination.CONTROL_DOWN),
