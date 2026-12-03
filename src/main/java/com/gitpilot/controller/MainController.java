@@ -8,6 +8,7 @@ import com.gitpilot.service.AppContext;
 import com.gitpilot.service.RepositoryService;
 import com.gitpilot.service.WorkspaceService;
 import com.gitpilot.util.Async;
+import com.gitpilot.util.EditorLauncher;
 import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
 import com.gitpilot.view.CloneDialog;
@@ -282,6 +283,8 @@ public class MainController {
 
         MenuItem open = new MenuItem("Abrir");
         open.setOnAction(e -> openRepository(selectedRepository()));
+        MenuItem openEditor = new MenuItem("Abrir no editor (Ctrl + Shift + E)");
+        openEditor.setOnAction(e -> openRepositoryInEditor(selectedRepository()));
         MenuItem openFolder = new MenuItem("Abrir pasta no Explorer");
         openFolder.setOnAction(e -> openFolder(selectedRepository()));
         MenuItem rename = new MenuItem("Renomear (apenas na lista)");
@@ -289,7 +292,7 @@ public class MainController {
         MenuItem remove = new MenuItem("Remover do GitPilot");
         remove.setOnAction(e -> removeRepository());
 
-        menu.getItems().addAll(open, openFolder, rename,
+        menu.getItems().addAll(open, openEditor, openFolder, rename,
                 new SeparatorMenuItem(), remove);
         PopupFixer.watch(menu);
         return menu;
@@ -474,6 +477,25 @@ public class MainController {
         openFolderInSystem(repo.getDirectory());
     }
 
+    private void openRepositoryInEditor(RepositoryInfo repo) {
+        if (repo == null || repo.getDirectory() == null) {
+            return;
+        }
+        String command = context.getSettings().getEditorCommand();
+        if (command == null || command.trim().isEmpty()) {
+            UiUtils.warn("Editor não configurado",
+                    "Defina o comando do editor em Configurações → Editor de código.\n"
+                            + "Exemplos: code, notepad++ ou o caminho completo do executável.");
+            openSettings();
+            return;
+        }
+        try {
+            EditorLauncher.open(repo.getDirectory(), command);
+        } catch (RuntimeException e) {
+            UiUtils.error("Abrir no editor", e.getMessage());
+        }
+    }
+
     private void openFolderInSystem(File folder) {
         try {
             if (Desktop.isDesktopSupported()) {
@@ -516,6 +538,9 @@ public class MainController {
         push.getStyleClass().add("primary-button");
         UiUtils.tooltip(push, "Enviar alterações para o remoto (Ctrl + P)");
         push.setOnAction(e -> doPush());
+        Button openEditor = new Button("Editor");
+        UiUtils.tooltip(openEditor, "Abrir o repositório no editor configurado (Ctrl + Shift + E)");
+        openEditor.setOnAction(e -> openRepositoryInEditor(workspace.getCurrentRepository()));
         Button openFolder = new Button("Abrir pasta");
         UiUtils.tooltip(openFolder, "Abrir a pasta do repositório no Explorer");
         openFolder.setOnAction(e -> openFolder(workspace.getCurrentRepository()));
@@ -532,7 +557,7 @@ public class MainController {
         busyStatus.setPrefWidth(120);
         busyStatus.visibleProperty().bind(workspace.busyProperty());
 
-        HBox actions = new HBox(8, fetch, pull, push, openFolder, refresh, busyStatus);
+        HBox actions = new HBox(8, fetch, pull, push, openEditor, openFolder, refresh, busyStatus);
         actions.setAlignment(Pos.CENTER_LEFT);
 
         Region spacer = new Region();
@@ -725,6 +750,8 @@ public class MainController {
                 dashboardTab.refresh();
             } else if (tab == activityTabPane) {
                 activityTab.refresh();
+            } else if (tab == branchesTabPane) {
+                branchesTab.refreshPattern();
             }
         });
     }
@@ -834,6 +861,9 @@ public class MainController {
                 KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::doPull);
         scene.getAccelerators().put(new KeyCodeCombination(KeyCode.P, KeyCombination.CONTROL_DOWN),
                 this::doPush);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.E,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN),
+                () -> openRepositoryInEditor(workspace.getCurrentRepository()));
         scene.getAccelerators().put(new KeyCodeCombination(KeyCode.T, KeyCombination.CONTROL_DOWN),
                 this::toggleTheme);
         scene.getAccelerators().put(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.CONTROL_DOWN),
@@ -857,6 +887,7 @@ public class MainController {
             return;
         }
         changesTab.refreshAuthor();
+        branchesTab.refreshPattern();
         String newTheme = context.getSettings().getTheme();
         if (!previousTheme.equals(newTheme)) {
             applyTheme(newTheme);

@@ -20,6 +20,10 @@ public class SettingsService {
     public static final String KEY_HISTORY_PAGE_SIZE = "app.history.pageSize";
     public static final String KEY_LAST_REPOSITORY = "app.last.repository";
     public static final String KEY_BRANCH_DEVELOPER = "app.branch.developer";
+    public static final String KEY_BRANCH_PATTERN = "app.branch.pattern";
+    public static final String KEY_EDITOR_COMMAND = "app.editor.command";
+    public static final String KEY_GITEA_URL = "gitea.url";
+    public static final String KEY_GITEA_USER = "gitea.user";
 
     private final SettingsDao dao;
     private final GitService git;
@@ -41,6 +45,10 @@ public class SettingsService {
         s.setHistoryPageSize(parseInt(valueOr(map, KEY_HISTORY_PAGE_SIZE, "200"), 200));
         s.setLastRepositoryPath(valueOr(map, KEY_LAST_REPOSITORY, ""));
         s.setBranchDeveloper(valueOr(map, KEY_BRANCH_DEVELOPER, ""));
+        s.setBranchPattern(valueOr(map, KEY_BRANCH_PATTERN, com.gitpilot.model.BranchPattern.DEFAULT_KEY));
+        s.setEditorCommand(valueOr(map, KEY_EDITOR_COMMAND, ""));
+        s.setGiteaUrl(valueOr(map, KEY_GITEA_URL, ""));
+        s.setGiteaUser(valueOr(map, KEY_GITEA_USER, ""));
 
         // Se não houver nome/e-mail salvos, utiliza a configuração global do Git
         if (s.getGitUserName().isEmpty()) {
@@ -63,6 +71,10 @@ public class SettingsService {
         dao.put(KEY_HISTORY_PAGE_SIZE, String.valueOf(s.getHistoryPageSize()));
         dao.put(KEY_LAST_REPOSITORY, nz(s.getLastRepositoryPath()));
         dao.put(KEY_BRANCH_DEVELOPER, nz(s.getBranchDeveloper()));
+        dao.put(KEY_BRANCH_PATTERN, s.getBranchPattern());
+        dao.put(KEY_EDITOR_COMMAND, nz(s.getEditorCommand()));
+        dao.put(KEY_GITEA_URL, nz(s.getGiteaUrl()));
+        dao.put(KEY_GITEA_USER, nz(s.getGiteaUser()));
 
         // Aplica nome/e-mail na configuração global do Git (usado nos commits)
         if (!s.getGitUserName().isEmpty()) {

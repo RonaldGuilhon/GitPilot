@@ -14,6 +14,10 @@ public class AppSettings {
     private int historyPageSize = 200;
     private String lastRepositoryPath = "";
     private String branchDeveloper = "";
+    private String branchPattern = BranchPattern.DEFAULT_KEY;
+    private String editorCommand = "";
+    private String giteaUrl = "";
+    private String giteaUser = "";
 
     public String getGitUserName() {
         return gitUserName;
@@ -86,5 +90,40 @@ public class AppSettings {
 
     public void setBranchDeveloper(String branchDeveloper) {
         this.branchDeveloper = branchDeveloper == null ? "" : branchDeveloper;
+    }
+
+    /** Formato do nome das novas branches (chave de {@link BranchPattern}). */
+    public String getBranchPattern() {
+        return branchPattern;
+    }
+
+    public void setBranchPattern(String branchPattern) {
+        this.branchPattern = BranchPattern.fromKey(branchPattern).getKey();
+    }
+
+    /** Comando usado para abrir o projeto no editor (ex.: {@code code} ou caminho do .exe). */
+    public String getEditorCommand() {
+        return editorCommand;
+    }
+
+    public void setEditorCommand(String editorCommand) {
+        this.editorCommand = editorCommand == null ? "" : editorCommand.trim();
+    }
+
+    /** URL base do servidor Gitea (sem token; o token fica no Windows Credential Manager). */
+    public String getGiteaUrl() {
+        return giteaUrl;
+    }
+
+    public void setGiteaUrl(String giteaUrl) {
+        this.giteaUrl = giteaUrl == null ? "" : giteaUrl.trim();
+    }
+
+    public String getGiteaUser() {
+        return giteaUser;
+    }
+
+    public void setGiteaUser(String giteaUser) {
+        this.giteaUser = giteaUser == null ? "" : giteaUser.trim();
     }
 }

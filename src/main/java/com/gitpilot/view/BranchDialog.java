@@ -1,5 +1,6 @@
 package com.gitpilot.view;
 
+import com.gitpilot.model.BranchPattern;
 import com.gitpilot.model.BranchType;
 import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
@@ -24,8 +25,8 @@ import javafx.stage.Window;
 import java.util.Optional;
 
 /**
- * Diálogo que monta a branch no padrão do Gitea da empresa:
- * desenvolvedor/tipo/descricao.
+ * Diálogo que monta a branch no padrão configurado pelo usuário:
+ * desenvolvedor/tipo/descricao ou tipo/descricao.
  */
 public final class BranchDialog {
 
@@ -64,10 +65,17 @@ public final class BranchDialog {
     }
 
     public static Optional<Result> show(Window owner, String defaultDeveloper) {
+        return show(owner, defaultDeveloper, BranchPattern.DEVELOPER_TYPE_DESCRIPTION);
+    }
+
+    public static Optional<Result> show(Window owner, String defaultDeveloper, BranchPattern pattern) {
+        final BranchPattern effective = pattern == null
+                ? BranchPattern.DEVELOPER_TYPE_DESCRIPTION : pattern;
+
         Dialog<Result> dialog = new Dialog<>();
         dialog.initOwner(owner);
         dialog.setTitle("Nova branch");
-        dialog.setHeaderText("Padrão do Gitea: desenvolvedor/tipo/descricao. "
+        dialog.setHeaderText("Padrão configurado: " + effective.getConvention() + ". "
                 + "O nome é montado e validado automaticamente.");
 
         ButtonType create = new ButtonType("Criar branch", ButtonBar.ButtonData.OK_DONE);
@@ -90,7 +98,8 @@ public final class BranchDialog {
                 "Natureza da alteração: feat, fix, hotfix, refactor, test, docs, chore, perf, style ou release.");
 
         TextField descriptionField = new TextField();
-        descriptionField.setPromptText("Ex.: relatorio-rejeito-mensal-attrition");
+        descriptionField.setPromptText(effective.usesDeveloper()
+                ? "Ex.: relatorio-rejeito-mensal-attrition" : "Ex.: consulta-etiqueta");
         UiUtils.tooltip(descriptionField,
                 "Objetivo da branch. Use palavras separadas por hífens, sem espaços "
                         + "nem caracteres especiais. Acentos são convertidos automaticamente.");
@@ -109,24 +118,24 @@ public final class BranchDialog {
         Label validation = new Label();
         validation.setWrapText(true);
 
-        Label convention = new Label("Exemplo: rsimplicio/feat/relatorio-rejeito-mensal-attrition\n"
+        Label convention = new Label("Exemplo: " + effective.getExample() + "\n"
                 + "main e develop são branches permanentes e não usam esse prefixo.");
         convention.getStyleClass().add("hint-label");
         convention.setWrapText(true);
 
         preview.textProperty().bind(Bindings.createStringBinding(
                 () -> BranchType.buildName(developerField.getText(),
-                        typeBox.getValue(), descriptionField.getText()),
+                        typeBox.getValue(), descriptionField.getText(), effective),
                 developerField.textProperty(), typeBox.valueProperty(), descriptionField.textProperty()));
 
         BooleanBinding valid = Bindings.createBooleanBinding(
-                () -> BranchType.isValid(preview.getText()), preview.textProperty());
+                () -> BranchType.isValid(preview.getText(), effective), preview.textProperty());
 
         validation.textProperty().bind(Bindings.createStringBinding(() -> {
             if (valid.get()) {
-                return "Padrão válido: desenvolvedor/tipo/descricao.";
+                return "Padrão válido: " + effective.getConvention() + ".";
             }
-            if (BranchType.slugify(developerField.getText()).isEmpty()) {
+            if (effective.usesDeveloper() && BranchType.slugify(developerField.getText()).isEmpty()) {
                 return "Informe o desenvolvedor (ex.: rsimplicio).";
             }
             if (BranchType.slugify(descriptionField.getText()).isEmpty()) {
@@ -142,8 +151,10 @@ public final class BranchDialog {
         grid.setVgap(10);
         grid.setPadding(new Insets(18));
         int row = 0;
-        grid.add(new Label("Desenvolvedor:"), 0, row);
-        grid.add(developerField, 1, row++);
+        if (effective.usesDeveloper()) {
+            grid.add(new Label("Desenvolvedor:"), 0, row);
+            grid.add(developerField, 1, row++);
+        }
         grid.add(new Label("Tipo:"), 0, row);
         grid.add(typeBox, 1, row++);
         grid.add(new Label("Descrição:"), 0, row);
@@ -156,6 +167,14 @@ public final class BranchDialog {
         grid.add(convention, 1, row);
 
         VBox content = new VBox(grid);
+        if (!effective.usesDeveloper()) {
+            Label note = new Label("Neste padrão o nome começa pelo tipo; "
+                    + "o usuário/desenvolvedor não é usado.");
+            note.getStyleClass().add("hint-label");
+            note.setWrapText(true);
+            VBox.setMargin(note, new Insets(0, 18, 12, 18));
+            content.getChildren().add(note);
+        }
         dialog.getDialogPane().setContent(content);
         dialog.getDialogPane().setMinWidth(620);
         UiUtils.applyStyleTo(dialog);

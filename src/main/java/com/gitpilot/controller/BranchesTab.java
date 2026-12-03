@@ -1,6 +1,7 @@
 package com.gitpilot.controller;
 
 import com.gitpilot.model.BranchInfo;
+import com.gitpilot.model.BranchPattern;
 import com.gitpilot.model.BranchType;
 import com.gitpilot.service.AppContext;
 import com.gitpilot.service.WorkspaceService;
@@ -35,6 +36,8 @@ public class BranchesTab {
     private final BorderPane root = new BorderPane();
     private final TableView<BranchInfo> table = new TableView<>();
     private final Button abortMerge = new Button("Abortar merge");
+    private final Button newBranch = new Button("Nova branch guiada");
+    private final Label patternCaption = new Label();
 
     public BranchesTab(AppContext context, WorkspaceService workspace) {
         this.context = context;
@@ -83,9 +86,8 @@ public class BranchesTab {
         table.getColumns().add(upstreamCol);
         table.getColumns().add(syncCol);
 
-        Button newBranch = new Button("Nova branch guiada");
-        UiUtils.tooltip(newBranch,
-                "Monta e valida o nome desenvolvedor/tipo/descricao, no padrão usado no Gitea da empresa.");
+        UiUtils.tooltip(newBranch, "Monta e valida o nome conforme o padrão configurado "
+                + "(desenvolvedor/tipo/descricao ou tipo/descricao).");
         newBranch.setOnAction(e -> createBranch());
         Button checkout = new Button("Alternar");
         UiUtils.tooltip(checkout,
@@ -123,6 +125,19 @@ public class BranchesTab {
 
         workspace.statusProperty().addListener((obs, old, value) -> updateConflictState());
         updateConflictState();
+        refreshPattern();
+    }
+
+    /** Atualiza textos e validações quando o padrão de branch é alterado nas configurações. */
+    public void refreshPattern() {
+        BranchPattern pattern = pattern();
+        patternCaption.setText("Padrão configurado: " + pattern.getConvention()
+                + "  •  categorias reconhecidas (main e develop são permanentes):");
+        table.refresh();
+    }
+
+    private BranchPattern pattern() {
+        return BranchPattern.fromKey(context.getSettings().getBranchPattern());
     }
 
     private void updateConflictState() {
@@ -147,9 +162,8 @@ public class BranchesTab {
 
     /** Legenda colorida dos tipos reconhecidos pelo GitPilot. */
     private Node buildLegend() {
-        Label caption = new Label("Padrão da empresa: desenvolvedor/tipo/descricao  •  "
-                + "categorias reconhecidas (main e develop são permanentes):");
-        caption.getStyleClass().add("hint-label");
+        patternCaption.getStyleClass().add("hint-label");
+        patternCaption.setWrapText(true);
 
         FlowPane chips = new FlowPane(8, 6);
         chips.setPadding(new Insets(4, 12, 8, 12));
@@ -164,7 +178,7 @@ public class BranchesTab {
                     + (type.isPermanent() ? " (permanente)" : " (temporária)"));
             chips.getChildren().add(chip);
         }
-        return new VBox(caption, chips);
+        return new VBox(patternCaption, chips);
     }
 
     public Node getContent() {
@@ -197,14 +211,17 @@ public class BranchesTab {
         if (developer == null || developer.isEmpty()) {
             developer = context.getSettings().getGitUserName();
         }
+        BranchPattern pattern = pattern();
         javafx.stage.Window owner = root.getScene() == null ? null : root.getScene().getWindow();
-        Optional<BranchDialog.Result> result = BranchDialog.show(owner, developer);
+        Optional<BranchDialog.Result> result = BranchDialog.show(owner, developer, pattern);
         if (!result.isPresent()) {
             return;
         }
         String branchName = result.get().getName();
         boolean checkout = result.get().isCheckout();
-        context.rememberDeveloper(result.get().getDeveloper());
+        if (!result.get().getDeveloper().isEmpty()) {
+            context.rememberDeveloper(result.get().getDeveloper());
+        }
         workspace.runOperation("Criação de branch",
                 () -> context.getGitService().createBranch(dir, branchName, checkout, null));
     }
@@ -272,9 +289,10 @@ public class BranchesTab {
             return;
         }
         String newName = name.get().trim();
-        if (!BranchType.isCompliant(newName)
+        if (!BranchType.isCompliant(newName, pattern())
                 && !UiUtils.confirm("Renomear branch",
-                "O nome '" + newName + "' não segue o padrão desenvolvedor/tipo/descricao.\n"
+                "O nome '" + newName + "' não segue o padrão "
+                        + pattern().getConvention() + ".\n"
                         + "Deseja renomear mesmo assim?")) {
             return;
         }
@@ -305,8 +323,8 @@ public class BranchesTab {
                 () -> context.getGitService().deleteBranch(dir, selected.getName(), false));
     }
 
-    /** Célula que informa se a branch segue a convenção da empresa. */
-    private static final class PatternCell extends TableCell<BranchInfo, String> {
+    /** Célula que informa se a branch segue a convenção configurada. */
+    private final class PatternCell extends TableCell<BranchInfo, String> {
         @Override
         protected void updateItem(String value, boolean empty) {
             super.updateItem(value, empty);
@@ -317,13 +335,15 @@ public class BranchesTab {
                 return;
             }
             BranchInfo branch = (BranchInfo) getTableRow().getItem();
-            boolean ok = BranchType.isCompliant(branch.getName());
+            BranchPattern pattern = pattern();
+            boolean ok = BranchType.isCompliant(branch.getName(), pattern);
             setText(ok ? "OK" : "Fora do padrão");
             setStyle("-fx-text-fill: " + (ok ? "#4caf50" : "#f2545b") + ";");
             UiUtils.setTooltip(this, ok
-                    ? "Nome conforme a convenção: desenvolvedor/tipo/descricao (ou branch permanente)."
-                    : "Nome fora da convenção. Use desenvolvedor/tipo/descricao, "
-                            + "por exemplo rsimplicio/feat/relatorio-fpy.");
+                    ? "Nome conforme a convenção: " + pattern.getConvention()
+                            + " (ou branch permanente)."
+                    : "Nome fora da convenção. Use " + pattern.getConvention()
+                            + ", por exemplo " + pattern.getExample() + ".");
         }
     }
 

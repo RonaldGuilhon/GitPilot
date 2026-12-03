@@ -34,6 +34,7 @@ public final class ShortcutsDialog {
         row = add(grid, row, "Buscar repositório na lateral", "Ctrl + F");
         row = add(grid, row, "Adicionar repositório existente", "Ctrl + Shift + A");
         row = add(grid, row, "Clonar repositório remoto", "Ctrl + Shift + C");
+        row = add(grid, row, "Abrir repositório no editor configurado", "Ctrl + Shift + E");
         row = add(grid, row, "Atualizar dados do repositório", "F5");
         row = add(grid, row, "Buscar alterações no remoto (Fetch)", "Ctrl + Shift + F");
         row = add(grid, row, "Receber alterações (Pull)", "Ctrl + Shift + P");

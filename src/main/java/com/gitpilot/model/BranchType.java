@@ -27,8 +27,10 @@ public enum BranchType {
 
     OTHER("", "Sem prefixo", "Branch que não segue a convenção da empresa.", "#9aa0a6", false);
 
-    private static final Pattern PATTERN = Pattern.compile(
+    private static final Pattern PATTERN_WITH_DEVELOPER = Pattern.compile(
             "^[a-z0-9][a-z0-9._-]*/[a-z]+/[a-z0-9][a-z0-9._-]*$");
+    private static final Pattern PATTERN_WITHOUT_DEVELOPER = Pattern.compile(
+            "^[a-z]+/[a-z0-9][a-z0-9._-]*$");
     private static final Pattern COMMIT_PREFIX = Pattern.compile(
             "^([a-z]+)(\\([^)]+\\))?!?:\\s(.*)$", Pattern.DOTALL);
 
@@ -101,9 +103,23 @@ public enum BranchType {
 
     /** Monta o nome no padrão da empresa: desenvolvedor/tipo/descricao. */
     public static String buildName(String developer, BranchType type, String description) {
-        String who = slugify(developer);
+        return buildName(developer, type, description, BranchPattern.DEVELOPER_TYPE_DESCRIPTION);
+    }
+
+    /** Monta o nome conforme o padrão configurado pelo usuário. */
+    public static String buildName(String developer, BranchType type, String description,
+                                   BranchPattern pattern) {
+        BranchPattern effective = pattern == null
+                ? BranchPattern.DEVELOPER_TYPE_DESCRIPTION : pattern;
         String what = slugify(description);
-        if (type == null || !type.isCreatable() || who.isEmpty() || what.isEmpty()) {
+        if (type == null || !type.isCreatable() || what.isEmpty()) {
+            return "";
+        }
+        if (!effective.usesDeveloper()) {
+            return type.prefix + "/" + what;
+        }
+        String who = slugify(developer);
+        if (who.isEmpty()) {
             return "";
         }
         return who + "/" + type.prefix + "/" + what;
@@ -111,15 +127,29 @@ public enum BranchType {
 
     /** Valida se o nome segue exatamente o padrão desenvolvedor/tipo/descricao. */
     public static boolean isValid(String name) {
-        if (name == null || !PATTERN.matcher(name).matches()) {
+        return isValid(name, BranchPattern.DEVELOPER_TYPE_DESCRIPTION);
+    }
+
+    /** Valida o nome conforme o padrão configurado. */
+    public static boolean isValid(String name, BranchPattern pattern) {
+        if (name == null) {
+            return false;
+        }
+        BranchPattern effective = pattern == null
+                ? BranchPattern.DEVELOPER_TYPE_DESCRIPTION : pattern;
+        Pattern regex = effective.usesDeveloper()
+                ? PATTERN_WITH_DEVELOPER : PATTERN_WITHOUT_DEVELOPER;
+        if (!regex.matcher(name).matches()) {
             return false;
         }
         String[] parts = name.split("/");
-        if (parts.length != 3) {
+        int expectedParts = effective.usesDeveloper() ? 3 : 2;
+        int typeIndex = effective.usesDeveloper() ? 1 : 0;
+        if (parts.length != expectedParts) {
             return false;
         }
         for (BranchType type : values()) {
-            if (type.isCreatable() && type.prefix.equals(parts[1])) {
+            if (type.isCreatable() && type.prefix.equals(parts[typeIndex])) {
                 return true;
             }
         }
@@ -128,11 +158,17 @@ public enum BranchType {
 
     /** Branch que segue o padrão da empresa ou é permanente (main/develop). */
     public static boolean isCompliant(String name) {
+        return isCompliant(name, BranchPattern.DEVELOPER_TYPE_DESCRIPTION);
+    }
+
+    /** Branch que segue o padrão configurado ou é permanente (main/develop). */
+    public static boolean isCompliant(String name, BranchPattern pattern) {
         if (name == null) {
             return false;
         }
         String trimmed = name.trim();
-        return MAIN.prefix.equals(trimmed) || DEVELOP.prefix.equals(trimmed) || isValid(trimmed);
+        return MAIN.prefix.equals(trimmed) || DEVELOP.prefix.equals(trimmed)
+                || isValid(trimmed, pattern);
     }
 
     /** Tipos disponíveis para criação (exclui permanentes e "sem padrão"). */

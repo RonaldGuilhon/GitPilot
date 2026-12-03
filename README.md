@@ -25,7 +25,7 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 
 | Área | Ações principais |
 | --- | --- |
-| **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir a pasta, atualizar |
+| **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir no editor, abrir a pasta, atualizar |
 | **Repositório** | Espaço de trabalho em três painéis: referências LOCAL/REMOTE/TAGS à esquerda, grafo de commits no centro e alterações/commit embaixo |
 | **Alterações e commit** | No painel inferior: marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
 | **Grafo de commits** | Refs (branches/tags), hash, tipo, mensagem, autor e data relativa; filtrar, comparar commits e ver diff |
@@ -44,6 +44,7 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 | `Ctrl + F` | Buscar repositório (ou filtrar Atividade/commits, conforme a aba) |
 | `Ctrl + Shift + A` | Adicionar repositório existente |
 | `Ctrl + Shift + C` | Clonar repositório |
+| `Ctrl + Shift + E` | Abrir repositório no editor configurado |
 | `F5` | Atualizar status, branches e histórico |
 | `Ctrl + Shift + F` | Fetch |
 | `Ctrl + Shift + P` | Pull |
@@ -75,24 +76,31 @@ Use o campo no topo para filtrar por hash, mensagem, autor ou branch (sem acento
 foca esse campo quando o painel Repositório está ativo. Também é possível comparar dois commits e
 abrir o diff completo ou o diff de um arquivo.
 
-## Convenção de branches (padrão Gitea da empresa)
+## Convenção de branches
 
-O botão **Nova branch guiada** (aba Branches) oferece três campos e monta o nome automaticamente:
+O botão **Nova branch guiada** (aba Branches) monta e valida o nome automaticamente. O **formato** é
+configurável em **Configurações → Branches → Padrão de nome da branch**:
 
+**Padrão Gitea da empresa (padrão):** `desenvolvedor/tipo/descricao`
 ```
-desenvolvedor/tipo/descricao
+rsimplicio/feat/relatorio-rejeito-mensal-attrition
+ronald/fix/consulta-etiqueta
+ronald/refactor/relatorio-fpy
+```
+**Formato simplificado:** `tipo/descricao`
+```
+feat/relatorio-rejeito-mensal-attrition
+fix/consulta-etiqueta
+refactor/relatorio-fpy
 ```
 
-Exemplos: `rsimplicio/feat/relatorio-rejeito-mensal-attrition`,
-`ronald/fix/consulta-etiqueta`, `ronald/refactor/relatorio-fpy`.
+- **Desenvolvedor:** no primeiro formato, preenchido com **Configurações → Usuário para branches
+  (Gitea)** (ou nome do Git), slugificado e lembrado. No segundo formato, o campo não é usado.
+- **Tipo:** lista; descrição de cada tipo ao passar o mouse. Alias `feature`→`feat`, `bugfix`→`fix`.
+- **Descrição:** normalizada automaticamente (minúsculas, sem acentos, espaços→`-`, inválidos removidos).
 
-- **Desenvolvedor:** preenchido automaticamente com o usuário configurado em
-  **Configurações → Usuário para branches (Gitea)** (ou com o nome do Git). O valor digitado é lembrado.
-- **Tipo:** selecionado em uma lista; a descrição de cada tipo aparece ao passar o mouse.
-- **Descrição:** normalizada automaticamente (sem acentos, espaços viram hífens).
-
-O diálogo mostra uma **prévia** e **valida** o nome: o botão só é habilitado quando o padrão
-`desenvolvedor/tipo/descricao` é respeitado.
+O diálogo mostra uma **prévia** e **valida** o nome conforme o padrão configurado; o botão só é
+habilitado com nome válido.
 
 | Tipo | Significado | Quando usar |
 | --- | --- | --- |
@@ -110,8 +118,9 @@ O diálogo mostra uma **prévia** e **valida** o nome: o botão só é habilitad
 `main` e `develop` são branches **permanentes** e não usam esse prefixo. As demais são temporárias.
 
 A tabela de branches mostra a **categoria** colorida, o tipo local/remoto e uma coluna **Padrão**
-que aponta branches fora da convenção. Branches remotas como `origin/rsimplicio/fix/x` também
-são reconhecidas. Renomear uma branch fora do padrão pede confirmação.
+que aponta branches fora da convenção **configurada**. Branches remotas como `origin/rsimplicio/fix/x`
+(ou `origin/fix/x` no formato simplificado) também são reconhecidas. Renomear uma branch fora do
+padrão pede confirmação.
 
 ## Mensagens de commit
 
@@ -134,9 +143,10 @@ para mensagens especiais, como merges.
 
 1. Abra o repositório (último projeto é restaurado automaticamente).
 2. Vá em **Branches** (`Ctrl + 3`) → **Nova branch guiada**.
-3. Confira o **desenvolvedor** (preenchido automaticamente), escolha o **tipo** e digite a
-   **descrição**. A prévia mostra o nome, que é validado antes de habilitar o botão.
-   Exemplo: `rsimplicio/feat/relatorio-rejeito-mensal-attrition`.
+3. No padrão configurado, confira o **desenvolvedor** (preenchido automaticamente) quando aplicável,
+   escolha o **tipo** e digite a **descrição**. A prévia mostra o nome, que é validado antes de
+   habilitar o botão. Exemplo: `rsimplicio/feat/relatorio-rejeito-mensal-attrition`
+   (ou `feat/relatorio-rejeito-mensal-attrition` no formato simplificado).
 4. Deixe **Alternar para a branch após criar** marcado e clique em **Criar branch**.
 5. Faça as alterações no código.
 6. No painel inferior do **Repositório** (`Ctrl + 1`), marque o checkbox dos arquivos desejados e
@@ -150,19 +160,35 @@ para mensagens especiais, como merges.
 
 ## Configurações
 
-Em **Configurações** você ajusta nome/e-mail do Git, usuário usado nas branches (Gitea),
-diretório padrão dos projetos, caminho do executável `git`, **tema (Escuro ou Claro)**,
-tamanho do histórico e confirmação para operações destrutivas.
+Em **Configurações** você ajusta:
+
+- **Git e projetos:** nome/e-mail do Git, diretório padrão dos projetos, caminho do executável `git`.
+- **Branches:** usuário usado nas branches (Gitea), **padrão de nome**
+  (`desenvolvedor/tipo/descricao` ou `tipo/descricao`).
+- **Editor de código:** comando para abrir o projeto (ex.: `code`, `notepad++` ou o caminho completo
+  do `.exe`; aceita argumentos e `{path}`). Botão **Editor**, menu **Abrir no editor**, `Ctrl + Shift + E`.
+- **Gitea:** URL base do servidor e usuário. **Sem token nesta fase**; o token virá no Windows
+  Credential Manager na próxima fase, nunca em texto puro no SQLite.
+- **Interface:** tema (Escuro ou Claro), tamanho do histórico, confirmação para operações destrutivas.
+
 O tema selecionado é aplicado ao salvar. Também é possível alternar rapidamente por `Ctrl + T`.
 
 Os dados (`gitpilot.db`), preferências e registro de atividades ficam em `%APPDATA%\GitPilot`.
 Para começar do zero, apague essa pasta.
 
+## Arquitetura
+
+Documentação técnica completa: **[docs/ARQUITETURA.md](docs/ARQUITETURA.md)** — camadas,
+diagramas de classe/arquitetura, modelo de dados, integração Git CLI + Gitea, segurança, fases.
+
 ## Segurança
 
 - Nenhum arquivo é excluído automaticamente; operações destrutivas pedem confirmação.
+- Nunca `reset --hard`, `clean`, force-push ou sobrescrita local sem confirmação; verifica árvore suja antes de trocar de branch.
 - O Push nunca é executado automaticamente.
-- A aplicação não armazena senhas ou tokens: a autenticação fica a cargo do Git Credential Manager.
+- A aplicação não armazena senhas ou tokens: a autenticação Git fica a cargo do Git Credential Manager;
+  o token Gitea ficará no Windows Credential Manager (nunca no SQLite); nada é exposto em logs.
+- Nenhum comando arbitrário vindo de dados; Git e editor são executados com `ProcessBuilder`, sem shell.
 
 ## Solução de problemas
 
