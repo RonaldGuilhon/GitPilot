@@ -387,7 +387,7 @@ java -Xmx1024m -Dfile.encoding=UTF-8 -jar target\GitPilot.jar
 ## 14. Fases adaptadas
 
 - **Fase 1 (layout/domínio):** `MainController`, `ChangesTab`, `HistoryTab`, `BranchType`, GitFlow. ✅
-- **Fase 1 visual / Fase 2 layout:** tema Escuro/Claro; workspace com subabas `Referências`/`Commits`/`Alterações`; `RefsPanel`; `Ctrl+1..6`. ✅
+- **Fase 1 visual / Fase 2 layout:** tema Escuro/Claro; workspace com subabas `Referências`/`Commits`/`Alterações`; `RefsPanel` com LOCAL/REMOTE/TAGS lado a lado; `Ctrl+1..6`. ✅
 - **Fase A (esta entrega):** documentação de arquitetura; **editor configurável**; **padrão de branch
   configurável** (`desenvolvedor/tipo/descricao` | `tipo/descricao`); **base Gitea** sem token. ✅
 - **Fase B — Gitea:** `gitea`, `GiteaRestClient`, `CredentialStore`, `GiteaSettings`, PRs. ⏭

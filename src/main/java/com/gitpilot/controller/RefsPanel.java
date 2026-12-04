@@ -17,6 +17,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
@@ -31,8 +32,8 @@ import javafx.scene.shape.Circle;
 import java.util.function.Consumer;
 
 /**
- * Painel lateral de referências do espaço de trabalho, com as seções
- * LOCAL, REMOTE e TAGS. Um duplo clique alterna para a branch escolhida.
+ * Painel de referências do espaço de trabalho, com LOCAL, REMOTE e TAGS
+ * lado a lado. Um duplo clique alterna para a branch escolhida.
  */
 public class RefsPanel {
 
@@ -69,8 +70,11 @@ public class RefsPanel {
         TitledPane local = section(localList);
         TitledPane remote = section(remoteList);
         TitledPane tags = section(tagList);
-        VBox.setVgrow(local, Priority.ALWAYS);
-        localList.setMaxHeight(Double.MAX_VALUE);
+
+        SplitPane sections = new SplitPane(local, remote, tags);
+        sections.setDividerPositions(0.38, 0.72);
+        sections.getStyleClass().addAll("refs-split", "workspace-split");
+        VBox.setVgrow(sections, Priority.ALWAYS);
 
         Label heading = new Label("REFERÊNCIAS");
         heading.getStyleClass().add("refs-heading");
@@ -88,10 +92,10 @@ public class RefsPanel {
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(2, 2, 6, 4));
 
-        root.getChildren().addAll(header, local, remote, tags);
+        root.getChildren().addAll(header, sections);
         root.getStyleClass().add("refs-panel");
-        root.setMinWidth(180);
-        root.setPrefWidth(230);
+        root.setMinWidth(520);
+        root.setPrefWidth(760);
         root.setPadding(new Insets(10, 8, 10, 8));
 
         workspace.branches().addListener((ListChangeListener<BranchInfo>) c ->
@@ -112,6 +116,8 @@ public class RefsPanel {
         pane.setAnimated(false);
         pane.setCollapsible(true);
         pane.setMaxHeight(Double.MAX_VALUE);
+        list.setMaxWidth(Double.MAX_VALUE);
+        list.setMaxHeight(Double.MAX_VALUE);
         list.getStyleClass().add("refs-list");
         return pane;
     }

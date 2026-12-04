@@ -26,7 +26,7 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 | Área | Ações principais |
 | --- | --- |
 | **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir no editor, abrir a pasta, atualizar |
-| **Repositório** | Espaço de trabalho com subabas **Referências** (LOCAL/REMOTE/TAGS), **Commits** (grafo/detalhes/diff) e **Alterações** (arquivos/diff/commit) para reduzir poluição visual |
+| **Repositório** | Espaço de trabalho com subabas **Referências** (LOCAL / REMOTE / TAGS lado a lado), **Commits** (grafo/detalhes/diff) e **Alterações** (arquivos/diff/commit) para reduzir poluição visual |
 | **Alterações e commit** | Na subaba **Alterações**: marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar e commitar** marca + prepara + commita numa ação; **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
 | **Grafo de commits** | Refs (branches/tags), hash, tipo, mensagem, autor e data relativa; filtrar, comparar commits e ver diff |
 | **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito. Também disponível no menu da branch em **Referências** |
