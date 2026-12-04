@@ -167,8 +167,20 @@ public enum BranchType {
             return false;
         }
         String trimmed = name.trim();
-        return MAIN.prefix.equals(trimmed) || DEVELOP.prefix.equals(trimmed)
-                || isValid(trimmed, pattern);
+        if (isPermanentName(trimmed) || isValid(trimmed, pattern)) {
+            return true;
+        }
+        // Branch remota: ignora o nome do remote no primeiro segmento (ex.: origin/...).
+        int slash = trimmed.indexOf('/');
+        if (slash > 0) {
+            String withoutRemote = trimmed.substring(slash + 1);
+            return isPermanentName(withoutRemote) || isValid(withoutRemote, pattern);
+        }
+        return false;
+    }
+
+    private static boolean isPermanentName(String name) {
+        return MAIN.prefix.equals(name) || DEVELOP.prefix.equals(name);
     }
 
     /** Tipos disponíveis para criação (exclui permanentes e "sem padrão"). */

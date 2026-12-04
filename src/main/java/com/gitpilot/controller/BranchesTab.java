@@ -4,6 +4,7 @@ import com.gitpilot.model.BranchInfo;
 import com.gitpilot.model.BranchPattern;
 import com.gitpilot.model.BranchType;
 import com.gitpilot.service.AppContext;
+import com.gitpilot.service.GitSafety;
 import com.gitpilot.service.WorkspaceService;
 import com.gitpilot.util.UiUtils;
 import com.gitpilot.view.BranchDialog;
@@ -237,6 +238,9 @@ public class BranchesTab {
             UiUtils.info("Alternar branch", "A branch selecionada já esta ativa.");
             return;
         }
+        if (!GitSafety.confirmCheckout(workspace, selected.getName())) {
+            return;
+        }
         if (selected.isRemote()) {
             String remoteName = selected.getName();
             String localName = remoteName.substring(remoteName.indexOf('/') + 1);
@@ -264,6 +268,9 @@ public class BranchesTab {
             return;
         }
         String source = selected.getName();
+        if (!GitSafety.confirmMerge(workspace, source)) {
+            return;
+        }
         if (!UiUtils.confirm("Merge",
                 "Fazer merge de '" + source + "' na branch atual?")) {
             return;

@@ -21,8 +21,10 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -57,6 +59,8 @@ public class ChangesTab {
     private final ComboBox<BranchType> commitTypeBox = new ComboBox<>();
     private final Label commitHint = new Label();
     private final Button commitButton = new Button("Criar commit");
+    private final TabPane changeTabs = new TabPane();
+    private final Tab diffTab = new Tab("Diff");
 
     public ChangesTab(AppContext context, WorkspaceService workspace) {
         this.context = context;
@@ -115,8 +119,15 @@ public class ChangesTab {
         VBox left = new VBox(summary, fileList);
         VBox.setVgrow(fileList, Priority.ALWAYS);
 
-        SplitPane split = new SplitPane(left, diffView);
-        split.setDividerPositions(0.38);
+        changeTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        changeTabs.getStyleClass().add("workspace-tabs");
+        Tab filesTab = new Tab("Arquivos", left);
+        diffTab.setContent(diffView);
+        filesTab.setClosable(false);
+        diffTab.setClosable(false);
+        filesTab.setTooltip(new Tooltip("Arquivos alterados; marque checkboxes para stage/unstage/descartar."));
+        diffTab.setTooltip(new Tooltip("Diferença do arquivo selecionado."));
+        changeTabs.getTabs().addAll(filesTab, diffTab);
 
         messageArea.setPromptText("Descrição do commit (ex.: adiciona filtro por período) — "
                 + "o prefixo é aplicado automaticamente. Ctrl + Enter cria o commit.");
@@ -165,7 +176,7 @@ public class ChangesTab {
         bottom.setPadding(new Insets(10, 12, 12, 12));
 
         root.setTop(toolbar);
-        root.setCenter(split);
+        root.setCenter(changeTabs);
         root.setBottom(bottom);
         root.getStyleClass().add("changes-pane");
 
@@ -227,6 +238,7 @@ public class ChangesTab {
         Async.call(() -> context.getGitService().diffWorking(dir, entry),
                 diffView::setDiff,
                 t -> diffView.setDiff("Falha ao gerar o diff: " + t.getMessage()));
+        changeTabs.getSelectionModel().select(diffTab);
     }
 
     private void stageSelected() {

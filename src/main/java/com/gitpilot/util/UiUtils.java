@@ -83,15 +83,27 @@ public final class UiUtils {
         setTooltip(node, text);
     }
 
-    /** Cria uma dica já ancorada no controle pelo {@link PopupFixer}. */
+    /** Cria/atualiza uma dica já ancorada no controle pelo {@link PopupFixer}. */
     public static void setTooltip(Node node, String text) {
-        Tooltip tip = new Tooltip(text == null ? "" : text);
+        if (node == null) {
+            return;
+        }
+        String value = text == null ? "" : text;
+        Object existing = node.getProperties().get(TOOLTIP_KEY);
+        if (existing instanceof Tooltip) {
+            ((Tooltip) existing).setText(value);
+            return;
+        }
+        Tooltip tip = new Tooltip(value);
         tip.setWrapText(true);
         tip.setPrefWidth(300);
         tip.setMaxWidth(340);
         PopupFixer.watch(tip);
         Tooltip.install(node, tip);
+        node.getProperties().put(TOOLTIP_KEY, tip);
     }
+
+    private static final String TOOLTIP_KEY = "gitpilot.tooltip";
 
     /** Anexa uma explicação a um botão de diálogo (Confirmar, Cancelar, etc.). */
     public static void tooltip(DialogPane pane, ButtonType type, String text) {

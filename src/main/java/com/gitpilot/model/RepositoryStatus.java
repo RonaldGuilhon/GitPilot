@@ -68,6 +68,16 @@ public class RepositoryStatus {
         return false;
     }
 
+    /** Sem alterações pendentes (nem staged, nem unstaged, nem não rastreados). */
+    public boolean isClean() {
+        return entries.isEmpty();
+    }
+
+    /** Há alterações não commitadas (staged, unstaged ou não rastreadas). */
+    public boolean hasUncommittedChanges() {
+        return !entries.isEmpty();
+    }
+
     public int getStagedCount() {
         int c = 0;
         for (StatusEntry e : entries) {

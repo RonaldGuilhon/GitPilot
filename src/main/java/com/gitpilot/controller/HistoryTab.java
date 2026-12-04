@@ -21,7 +21,8 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -71,6 +72,8 @@ public class HistoryTab {
     private CommitGraph graph = CommitGraph.build(Collections.<CommitInfo>emptyList());
     private final Set<String> branchAhead = new HashSet<>();
     private final TableColumn<CommitInfo, String> graphCol = new TableColumn<>();
+    private final Tab diffTab = new Tab("Diff");
+    private final TabPane innerTabs = new TabPane();
 
     public HistoryTab(AppContext context, WorkspaceService workspace) {
         this.context = context;
@@ -210,11 +213,21 @@ public class HistoryTab {
 
         diffView.setPrefWidth(480);
 
-        SplitPane split = new SplitPane(table, rightPane, diffView);
-        split.setDividerPositions(0.34, 0.66);
+        innerTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        innerTabs.getStyleClass().add("workspace-tabs");
+        Tab grafoTab = new Tab("Grafo", table);
+        Tab detalhesTab = new Tab("Detalhes", rightPane);
+        diffTab.setContent(diffView);
+        grafoTab.setClosable(false);
+        detalhesTab.setClosable(false);
+        diffTab.setClosable(false);
+        innerTabs.getTabs().addAll(grafoTab, detalhesTab, diffTab);
+        grafoTab.setTooltip(new Tooltip("Lista de commits com grafo, hash, mensagem, autor e data."));
+        detalhesTab.setTooltip(new Tooltip("Hash, tipo, autor, data, branch, mensagem e arquivos do commit."));
+        diffTab.setTooltip(new Tooltip("Diferenças do arquivo ou commit selecionado."));
 
         root.setTop(toolbar);
-        root.setCenter(split);
+        root.setCenter(innerTabs);
         root.getStyleClass().add("history-pane");
     }
 
@@ -420,6 +433,7 @@ public class HistoryTab {
         Async.call(() -> context.getGitService().diffCommit(dir, commit),
                 diffView::setDiff,
                 t -> UiUtils.error("Histórico", t.getMessage()));
+        innerTabs.getSelectionModel().select(diffTab);
     }
 
     private void compareSelected() {
@@ -448,6 +462,7 @@ public class HistoryTab {
         Async.call(() -> context.getGitService().diffBetween(dir, finalFrom, finalTo),
                 diffView::setDiff,
                 t -> UiUtils.error("Comparar commits", t.getMessage()));
+        innerTabs.getSelectionModel().select(diffTab);
     }
 
     /** Tipo identificado no prefixo da mensagem; merges são tratados à parte. */

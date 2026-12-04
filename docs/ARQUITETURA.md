@@ -40,7 +40,7 @@ util           → util/                   (Async, UiUtils, EditorLauncher, Comm
 com.gitpilot
   GitPilotApp                       inicialização JavaFX; estilos; AppContext
   controller/                       MainController, abas, diálogos de settings/branch...
-    MainController                  menu lateral, header, abas, atalhos, workspace 3 painéis
+    MainController                  menu lateral, header, abas, atalhos, workspace com subabas
     ChangesTab HistoryTab BranchesTab TagsTab RemotesTab DashboardTab ActivityTab RefsPanel
   view/                             BranchDialog, CloneDialog, ShortcutsDialog, DiffView, ...
   service/
@@ -286,7 +286,7 @@ Princípios (obrigatórios pela proposta e já aplicados):
 
 - **Nunca** `reset --hard`, `clean`, force-push ou sobrescrever local sem confirmação.
 - **Descartar** só com confirmação explícita; arquivos não rastreados removidos só após aviso.
-- **Checkout** verifica pendências e avisa; **não** faz stash automático.
+- **Checkout** verifica pendências/conflitos e avisa (`GitSafety`); **não** faz stash automático.
 - **Merge** avisa conflito antes e depois; **Abortar merge** (`git merge --abort`) disponível na aba Branches.
 - **Push** nunca automático; confirma; `--set-upstream` só quando necessário; pedido de merge antes no Gitea na Fase B.
 - **Fetch** só atualiza refs remotas; **Pull** = fetch + merge na branch atual.
@@ -316,10 +316,10 @@ Fase B (após sua validação da Fase A):
 - `app.editor.command`, campo em **Configurações → Editor de código**, com `...` para localizar `.exe/.cmd`.
 - Exemplos: `code`, `notepad++`, `"C:\Program Files\Microsoft VS Code\Code.exe"`.
 - `EditorLauncher.open(directory, command)`:
-  - tokeniza respeitando aspas; **sem shell**;
+  - tokeniza respeitando aspas; **nenhum comando arbitrário**; sem interpolação shell;
   - marcador `{path}` opcional; senão pasta no final;
   - `ProcessBuilder` com `directory` = repo; `start()` não bloqueia;
-  - no Windows, `cmd.exe /c` **fallback** só para atalhos `.cmd` (ex.: `code.cmd`), com argumento de pasta entre aspas;
+  - no Windows, `cmd.exe /c` **fallback** só para atalhos `.cmd` (ex.: `code.cmd`), com argumentos fixos e pasta entre aspas;
   - pasta inexistente → erro claro; comando vazio → erro claro.
 - UI: botão **Editor** no header, item **Abrir no editor** no menu da lista, atalho `Ctrl + Shift + E`.
 - Sem editor configurado → aviso + abre **Configurações**. Nenhum comando vem de arquivos/remotos.
@@ -356,12 +356,12 @@ Mensagens de commit usam **Conventional Commits**, independentemente do padrão 
 ## 11. Segurança e regras obrigatórias
 
 1. Nunca reset hard / clean / force-push automático.
-2. Nunca sobrescrever alterações locais sem confirmação.
-3. Verificar árvore suja antes de trocar de branch.
+2. Nunca sobrescrever alterações locais sem confirmação; nunca stash automático.
+3. Verificar árvore suja e conflitos antes de trocar de branch (`GitSafety.confirmCheckout`); avisar/confirmar.
 4. Confirmação em toda operação potencialmente destrutiva (respeita `app.confirm.destructive`).
-5. Conflitos Git exibidos; merge abortável.
+5. Conflitos Git exibidos; merge abortável; verificar pendências antes de merge (`GitSafety.confirmMerge`).
 6. **Nenhum token** em SQLite/log/nota/export; auth via **Git Credential Manager**; Gitea usa **Windows Credential Manager**.
-7. **Nenhum comando arbitrário** recebido de entradas/dados; Git usa `ProcessBuilder` com args fixos; editor usa `ProcessBuilder` sem shell.
+7. **Nenhum comando arbitrário** recebido de entradas/dados; Git usa `ProcessBuilder` com args fixos; editor usa `ProcessBuilder`, sem interpolação shell; `cmd.exe /c` só fallback fixo para `.cmd`.
 8. Remoção de projeto não apaga arquivos.
 9. Funções básicas offline.
 
@@ -387,7 +387,7 @@ java -Xmx1024m -Dfile.encoding=UTF-8 -jar target\GitPilot.jar
 ## 14. Fases adaptadas
 
 - **Fase 1 (layout/domínio):** `MainController`, `ChangesTab`, `HistoryTab`, `BranchType`, GitFlow. ✅
-- **Fase 1 visual / Fase 2 layout:** tema Escuro/Claro; workspace 3 painéis; `RefsPanel`; `Ctrl+1..6`. ✅
+- **Fase 1 visual / Fase 2 layout:** tema Escuro/Claro; workspace com subabas `Referências`/`Commits`/`Alterações`; `RefsPanel`; `Ctrl+1..6`. ✅
 - **Fase A (esta entrega):** documentação de arquitetura; **editor configurável**; **padrão de branch
   configurável** (`desenvolvedor/tipo/descricao` | `tipo/descricao`); **base Gitea** sem token. ✅
 - **Fase B — Gitea:** `gitea`, `GiteaRestClient`, `CredentialStore`, `GiteaSettings`, PRs. ⏭

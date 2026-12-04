@@ -5,6 +5,7 @@ import com.gitpilot.model.BranchType;
 import com.gitpilot.model.RepositoryInfo;
 import com.gitpilot.model.RepositoryStatus;
 import com.gitpilot.service.AppContext;
+import com.gitpilot.service.GitSafety;
 import com.gitpilot.service.RepositoryService;
 import com.gitpilot.service.WorkspaceService;
 import com.gitpilot.util.Async;
@@ -17,7 +18,6 @@ import com.gitpilot.view.FormDialog;
 import com.gitpilot.view.RepositoryCell;
 import com.gitpilot.view.ShortcutsDialog;
 
-import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
@@ -25,7 +25,6 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -39,7 +38,6 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
@@ -94,6 +92,8 @@ public class MainController {
     private final ActivityTab activityTab;
 
     private Tab workspaceTabPane;
+    private TabPane workspaceTabs;
+    private Tab workspaceCommitsTab;
     private Tab dashboardTabPane;
     private Tab branchesTabPane;
     private Tab tagsTabPane;
@@ -624,6 +624,9 @@ public class MainController {
         if (repo == null || branch == null || branch.isCurrent()) {
             return;
         }
+        if (!GitSafety.confirmCheckout(workspace, branch.getName())) {
+            return;
+        }
         final File dir = repo.getDirectory();
         if (branch.isRemote()) {
             String remoteName = branch.getName();
@@ -756,39 +759,33 @@ public class MainController {
         });
     }
 
-    /**
-     * Espaço de trabalho em três painéis no estilo do GitKraken: referências
-     * (LOCAL/REMOTE/TAGS) à esquerda, histórico no centro e alterações/commit embaixo.
+/**
+     * Espaço de trabalho do repositório sem sobrecarga visual: separa
+     * referências, commits e alterações em abas dedicadas.
      */
     private Node buildWorkspace() {
         RefsPanel refsPanel = new RefsPanel(workspace, this::checkoutBranch);
 
-        Node history = historyTab.getContent();
-        Node changes = changesTab.getContent();
-        if (history instanceof Region) {
-            ((Region) history).setMinHeight(160);
-        }
-        if (changes instanceof Region) {
-            ((Region) changes).setMinHeight(230);
-        }
+        workspaceTabs = new TabPane();
+        workspaceTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        workspaceTabs.getStyleClass().add("workspace-tabs");
 
-        SplitPane vertical = new SplitPane(history, changes);
-        vertical.setOrientation(Orientation.VERTICAL);
-        vertical.setDividerPositions(0.56);
-        vertical.getStyleClass().add("workspace-split");
+        Tab referencias = new Tab("Referências", refsPanel.getContent());
+        workspaceCommitsTab = new Tab("Commits", historyTab.getContent());
+        Tab alteracoes = new Tab("Alterações", changesTab.getContent());
+        referencias.setClosable(false);
+        workspaceCommitsTab.setClosable(false);
+        alteracoes.setClosable(false);
+        referencias.setTooltip(new javafx.scene.control.Tooltip(
+                "Branches locais, remotas e tags; duplo clique faz checkout."));
+        workspaceCommitsTab.setTooltip(new javafx.scene.control.Tooltip(
+                "Grafo de commits, detalhes do commit e diff."));
+        alteracoes.setTooltip(new javafx.scene.control.Tooltip(
+                "Arquivos alterados, stage/unstage, diff e criação de commit."));
 
-        Node refs = refsPanel.getContent();
-        SplitPane horizontal = new SplitPane(refs, vertical);
-        horizontal.setDividerPositions(0.18);
-        horizontal.getStyleClass().add("workspace-split");
-        SplitPane.setResizableWithParent(refs, false);
-
-        // O divisor só pode ser posicionado depois que o SplitPane recebe tamanho.
-        Platform.runLater(() -> {
-            horizontal.setDividerPositions(0.18);
-            vertical.setDividerPositions(0.56);
-        });
-        return horizontal;
+        workspaceTabs.getTabs().addAll(referencias, workspaceCommitsTab, alteracoes);
+        workspaceTabs.getSelectionModel().select(workspaceCommitsTab);
+        return workspaceTabs;
     }
 
     private Node buildWelcomePane() {
@@ -845,6 +842,9 @@ public class MainController {
                     if (tabPane.getSelectionModel().getSelectedItem() == activityTabPane) {
                         activityTab.focusFilter();
                     } else if (tabPane.getSelectionModel().getSelectedItem() == workspaceTabPane) {
+                        if (workspaceTabs != null && workspaceCommitsTab != null) {
+                            workspaceTabs.getSelectionModel().select(workspaceCommitsTab);
+                        }
                         historyTab.focusFilter();
                     } else {
                         searchField.requestFocus();

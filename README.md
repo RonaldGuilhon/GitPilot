@@ -26,8 +26,8 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 | Área | Ações principais |
 | --- | --- |
 | **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir no editor, abrir a pasta, atualizar |
-| **Repositório** | Espaço de trabalho em três painéis: referências LOCAL/REMOTE/TAGS à esquerda, grafo de commits no centro e alterações/commit embaixo |
-| **Alterações e commit** | No painel inferior: marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
+| **Repositório** | Espaço de trabalho com subabas **Referências** (LOCAL/REMOTE/TAGS), **Commits** (grafo/detalhes/diff) e **Alterações** (arquivos/diff/commit) para reduzir poluição visual |
+| **Alterações e commit** | Na subaba **Alterações**: marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
 | **Grafo de commits** | Refs (branches/tags), hash, tipo, mensagem, autor e data relativa; filtrar, comparar commits e ver diff |
 | **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito |
 | **Tags** | Criar tags anotadas ou leves, fazer checkout, excluir |
@@ -56,11 +56,11 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 | `F1` | Ajuda com atalhos |
 
 Dica: as branches e tags da lateral aceitam duplo clique para alternar de branch. O campo de
-mensagem de commit fica sempre visível na parte inferior do espaço de trabalho.
+mensagem de commit fica sempre visível na parte inferior da subaba **Alterações**.
 
 ## Histórico de commits (estilo Gitea + grafo do VS Code)
 
-O espaço de trabalho **Repositório** mostra, para cada commit:
+O espaço de trabalho **Repositório**, na subaba **Commits**, mostra, para cada commit:
 
 - **Grafo** colorido: cada cor é uma linha de desenvolvimento, os pontos são commits e as
   linhas ligam cada commit ao seu pai (inclusive merges).
@@ -124,7 +124,7 @@ padrão pede confirmação.
 
 ## Mensagens de commit
 
-O painel de alterações, na parte inferior do **Repositório**, tem um seletor **Tipo do commit**,
+A subaba **Alterações** do **Repositório** tem um seletor **Tipo do commit**,
 sugerido automaticamente a partir da branch ativa (`rsimplicio/fix/x` sugere `fix`). Escreva apenas
 a descrição: o GitPilot aplica o prefixo no formato Conventional Commits.
 
@@ -149,13 +149,13 @@ para mensagens especiais, como merges.
    (ou `feat/relatorio-rejeito-mensal-attrition` no formato simplificado).
 4. Deixe **Alternar para a branch após criar** marcado e clique em **Criar branch**.
 5. Faça as alterações no código.
-6. No painel inferior do **Repositório** (`Ctrl + 1`), marque o checkbox dos arquivos desejados e
+6. Na subaba **Alterações** do **Repositório** (`Ctrl + 1`), marque o checkbox dos arquivos desejados e
    clique em **Preparar selecionados** (ou **Preparar tudo**).
 7. Confira o **Tipo do commit** (já sugerido pela branch) e escreva apenas a descrição no campo
    de mensagem: `adiciona filtro por período no relatório`.
 8. Clique em **Criar commit** ou pressione `Ctrl + Enter`. O GitPilot salva:
    `feat: adiciona filtro por período no relatório`.
-9. Confira no grafo do **Repositório** (`Ctrl + 1`): refs, hash, tipo, mensagem, autor e data relativa.
+9. Confira no grafo da subaba **Commits** do **Repositório** (`Ctrl + 1`): refs, hash, tipo, mensagem, autor e data relativa.
 10. Para publicar, use **Push** (`Ctrl + P`). O push nunca é automático.
 
 ## Configurações
@@ -184,11 +184,11 @@ diagramas de classe/arquitetura, modelo de dados, integração Git CLI + Gitea, 
 ## Segurança
 
 - Nenhum arquivo é excluído automaticamente; operações destrutivas pedem confirmação.
-- Nunca `reset --hard`, `clean`, force-push ou sobrescrita local sem confirmação; verifica árvore suja antes de trocar de branch.
+- Nunca `reset --hard`, `clean`, force-push ou sobrescrita local sem confirmação; verifica árvore suja e conflitos antes de trocar de branch; **nunca stash automático**.
 - O Push nunca é executado automaticamente.
 - A aplicação não armazena senhas ou tokens: a autenticação Git fica a cargo do Git Credential Manager;
   o token Gitea ficará no Windows Credential Manager (nunca no SQLite); nada é exposto em logs.
-- Nenhum comando arbitrário vindo de dados; Git e editor são executados com `ProcessBuilder`, sem shell.
+- Nenhum comando arbitrário vindo de dados; Git e editor são executados com `ProcessBuilder`, sem interpolação shell; `cmd.exe /c` só como fallback fixo para `.cmd`.
 
 ## Solução de problemas
 
