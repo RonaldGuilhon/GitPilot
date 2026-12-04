@@ -38,6 +38,8 @@ public class RefsPanel {
 
     private final WorkspaceService workspace;
     private final Consumer<BranchInfo> onCheckout;
+    private final Consumer<BranchInfo> onMerge;
+    private final Runnable onCreateBranch;
 
     private final VBox root = new VBox(6);
     private final ListView<BranchInfo> localList = new ListView<>();
@@ -46,9 +48,12 @@ public class RefsPanel {
     private final FilteredList<BranchInfo> localBranches;
     private final FilteredList<BranchInfo> remoteBranches;
 
-    public RefsPanel(WorkspaceService workspace, Consumer<BranchInfo> onCheckout) {
+    public RefsPanel(WorkspaceService workspace, Consumer<BranchInfo> onCheckout,
+                     Consumer<BranchInfo> onMerge, Runnable onCreateBranch) {
         this.workspace = workspace;
         this.onCheckout = onCheckout;
+        this.onMerge = onMerge;
+        this.onCreateBranch = onCreateBranch;
 
         localBranches = new FilteredList<>(workspace.branches(), b -> !b.isRemote());
         remoteBranches = new FilteredList<>(workspace.branches(), BranchInfo::isRemote);
@@ -71,10 +76,15 @@ public class RefsPanel {
         heading.getStyleClass().add("refs-heading");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Button refresh = new Button("↻");        refresh.getStyleClass().add("refs-refresh");
+        Button newBranch = new Button("+");
+        newBranch.getStyleClass().add("refs-refresh");
+        UiUtils.tooltip(newBranch, "Nova branch guiada (Ctrl + N)");
+        newBranch.setOnAction(e -> onCreateBranch.run());
+        Button refresh = new Button("↻");
+        refresh.getStyleClass().add("refs-refresh");
         UiUtils.tooltip(refresh, "Atualizar branches, tags e histórico (F5)");
         refresh.setOnAction(e -> workspace.refreshAll());
-        HBox header = new HBox(6, heading, spacer, refresh);
+        HBox header = new HBox(6, heading, spacer, newBranch, refresh);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(2, 2, 6, 4));
 
@@ -137,15 +147,25 @@ public class RefsPanel {
                 onCheckout.accept(selected);
             }
         });
+        MenuItem merge = new MenuItem("Merge na atual");
+        merge.setOnAction(e -> {
+            BranchInfo selected = list.getSelectionModel().getSelectedItem();
+            if (selected != null) {
+                onMerge.accept(selected);
+            }
+        });
         MenuItem copy = new MenuItem("Copiar nome");
         copy.setOnAction(e -> {
             BranchInfo selected = list.getSelectionModel().getSelectedItem();
             copyToClipboard(selected == null ? "" : selected.getName());
         });
 
-        ContextMenu menu = new ContextMenu(checkout, copy);
-        menu.setOnShowing(e ->
-                checkout.setDisable(list.getSelectionModel().getSelectedItem() == null));
+        ContextMenu menu = new ContextMenu(checkout, merge, copy);
+        menu.setOnShowing(e -> {
+            BranchInfo selected = list.getSelectionModel().getSelectedItem();
+            checkout.setDisable(selected == null || selected.isCurrent());
+            merge.setDisable(selected == null || selected.isCurrent());
+        });
         list.setContextMenu(menu);
         PopupFixer.watch(menu);
     }

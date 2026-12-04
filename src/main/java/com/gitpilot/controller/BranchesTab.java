@@ -88,7 +88,7 @@ public class BranchesTab {
         table.getColumns().add(syncCol);
 
         UiUtils.tooltip(newBranch, "Monta e valida o nome conforme o padrão configurado "
-                + "(desenvolvedor/tipo/descricao ou tipo/descricao).");
+                + "(desenvolvedor/tipo/descricao ou tipo/descricao). Atalho Ctrl + N.");
         newBranch.setOnAction(e -> createBranch());
         Button checkout = new Button("Alternar");
         UiUtils.tooltip(checkout,

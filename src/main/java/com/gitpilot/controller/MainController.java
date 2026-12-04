@@ -1,6 +1,7 @@
 package com.gitpilot.controller;
 
 import com.gitpilot.model.BranchInfo;
+import com.gitpilot.model.BranchPattern;
 import com.gitpilot.model.BranchType;
 import com.gitpilot.model.RepositoryInfo;
 import com.gitpilot.model.RepositoryStatus;
@@ -12,6 +13,7 @@ import com.gitpilot.util.Async;
 import com.gitpilot.util.EditorLauncher;
 import com.gitpilot.util.PopupFixer;
 import com.gitpilot.util.UiUtils;
+import com.gitpilot.view.BranchDialog;
 import com.gitpilot.view.CloneDialog;
 import com.gitpilot.view.CloneProgressDialog;
 import com.gitpilot.view.FormDialog;
@@ -94,6 +96,7 @@ public class MainController {
     private Tab workspaceTabPane;
     private TabPane workspaceTabs;
     private Tab workspaceCommitsTab;
+    private Tab workspaceAlteracoesTab;
     private Tab dashboardTabPane;
     private Tab branchesTabPane;
     private Tab tagsTabPane;
@@ -712,6 +715,50 @@ public class MainController {
                 () -> UiUtils.info("Push", "Envio concluído com sucesso."));
     }
 
+    private void createBranch() {
+        File dir = currentDir();
+        if (dir == null) {
+            return;
+        }
+        String developer = context.getSettings().getBranchDeveloper();
+        if (developer == null || developer.isEmpty()) {
+            developer = context.getSettings().getGitUserName();
+        }
+        BranchPattern pattern = BranchPattern.fromKey(context.getSettings().getBranchPattern());
+        Optional<BranchDialog.Result> result = BranchDialog.show(stage, developer, pattern);
+        if (!result.isPresent()) {
+            return;
+        }
+        final String branchName = result.get().getName();
+        final boolean checkout = result.get().isCheckout();
+        if (!result.get().getDeveloper().isEmpty()) {
+            context.rememberDeveloper(result.get().getDeveloper());
+        }
+        workspace.runOperation("Criação de branch",
+                () -> context.getGitService().createBranch(dir, branchName, checkout, null),
+                () -> {
+                    if (workspaceTabs != null && workspaceAlteracoesTab != null) {
+                        workspaceTabs.getSelectionModel().select(workspaceAlteracoesTab);
+                    }
+                    changesTab.focusMessage();
+                });
+    }
+
+    private void mergeBranchFromRefs(BranchInfo branch) {
+        File dir = currentDir();
+        if (dir == null || branch == null || branch.isCurrent()) {
+            return;
+        }
+        String source = branch.getName();
+        if (!GitSafety.confirmMerge(workspace, source)) {
+            return;
+        }
+        if (!UiUtils.confirm("Merge", "Fazer merge de '" + source + "' na branch atual?")) {
+            return;
+        }
+        workspace.runOperation("Merge", () -> context.getGitService().merge(dir, source));
+    }
+
     private File currentDir() {
         RepositoryInfo repo = workspace.getCurrentRepository();
         if (repo == null) {
@@ -764,7 +811,8 @@ public class MainController {
      * referências, commits e alterações em abas dedicadas.
      */
     private Node buildWorkspace() {
-        RefsPanel refsPanel = new RefsPanel(workspace, this::checkoutBranch);
+        RefsPanel refsPanel = new RefsPanel(workspace, this::checkoutBranch,
+                this::mergeBranchFromRefs, this::createBranch);
 
         workspaceTabs = new TabPane();
         workspaceTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
@@ -772,18 +820,18 @@ public class MainController {
 
         Tab referencias = new Tab("Referências", refsPanel.getContent());
         workspaceCommitsTab = new Tab("Commits", historyTab.getContent());
-        Tab alteracoes = new Tab("Alterações", changesTab.getContent());
+        workspaceAlteracoesTab = new Tab("Alterações", changesTab.getContent());
         referencias.setClosable(false);
         workspaceCommitsTab.setClosable(false);
-        alteracoes.setClosable(false);
+        workspaceAlteracoesTab.setClosable(false);
         referencias.setTooltip(new javafx.scene.control.Tooltip(
-                "Branches locais, remotas e tags; duplo clique faz checkout."));
+                "Branches locais, remotas e tags; duplo clique faz checkout; + cria nova branch."));
         workspaceCommitsTab.setTooltip(new javafx.scene.control.Tooltip(
                 "Grafo de commits, detalhes do commit e diff."));
-        alteracoes.setTooltip(new javafx.scene.control.Tooltip(
+        workspaceAlteracoesTab.setTooltip(new javafx.scene.control.Tooltip(
                 "Arquivos alterados, stage/unstage, diff e criação de commit."));
 
-        workspaceTabs.getTabs().addAll(referencias, workspaceCommitsTab, alteracoes);
+        workspaceTabs.getTabs().addAll(referencias, workspaceCommitsTab, workspaceAlteracoesTab);
         workspaceTabs.getSelectionModel().select(workspaceCommitsTab);
         return workspaceTabs;
     }
@@ -855,6 +903,8 @@ public class MainController {
                 KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::addRepository);
         scene.getAccelerators().put(new KeyCodeCombination(KeyCode.C,
                 KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::cloneRepository);
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.N, KeyCombination.CONTROL_DOWN),
+                this::createBranch);
         scene.getAccelerators().put(new KeyCodeCombination(KeyCode.F,
                 KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN), this::doFetch);
         scene.getAccelerators().put(new KeyCodeCombination(KeyCode.P,

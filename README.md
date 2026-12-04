@@ -27,9 +27,9 @@ O último repositório aberto é restaurado automaticamente na próxima execuç�
 | --- | --- |
 | **Cabeçalho** | Trocar de branch, Fetch, Pull, Push, abrir no editor, abrir a pasta, atualizar |
 | **Repositório** | Espaço de trabalho com subabas **Referências** (LOCAL/REMOTE/TAGS), **Commits** (grafo/detalhes/diff) e **Alterações** (arquivos/diff/commit) para reduzir poluição visual |
-| **Alterações e commit** | Na subaba **Alterações**: marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
+| **Alterações e commit** | Na subaba **Alterações**: marcar arquivos por checkbox, ver diff, preparar/despreparar, descartar e criar commit com `Ctrl + Enter`. **Preparar e commitar** marca + prepara + commita numa ação; **Preparar tudo** marca todos; **Despreparar tudo** desmarca todos |
 | **Grafo de commits** | Refs (branches/tags), hash, tipo, mensagem, autor e data relativa; filtrar, comparar commits e ver diff |
-| **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito |
+| **Branches** | Criar, alternar, mesclar, renomear, excluir e abortar merge com conflito. Também disponível no menu da branch em **Referências** |
 | **Tags** | Criar tags anotadas ou leves, fazer checkout, excluir |
 | **Remotes** | Adicionar, editar URL e remover |
 | **Atividade** | Consultar o registro de operações realizadas, com filtro por texto |
@@ -44,6 +44,7 @@ Pressione **F1** dentro do aplicativo para abrir a ajuda completa.
 | `Ctrl + F` | Buscar repositório (ou filtrar Atividade/commits, conforme a aba) |
 | `Ctrl + Shift + A` | Adicionar repositório existente |
 | `Ctrl + Shift + C` | Clonar repositório |
+| `Ctrl + N` | Nova branch guiada |
 | `Ctrl + Shift + E` | Abrir repositório no editor configurado |
 | `F5` | Atualizar status, branches e histórico |
 | `Ctrl + Shift + F` | Fetch |
@@ -142,7 +143,7 @@ para mensagens especiais, como merges.
 ## Fluxo completo: nova branch + commit
 
 1. Abra o repositório (último projeto é restaurado automaticamente).
-2. Vá em **Branches** (`Ctrl + 3`) → **Nova branch guiada**.
+2. Crie a branch sem sair do **Repositório**: botão **+** em **Referências**, `Ctrl + N`, ou **Branches** (`Ctrl + 3`) → **Nova branch guiada**.
 3. No padrão configurado, confira o **desenvolvedor** (preenchido automaticamente) quando aplicável,
    escolha o **tipo** e digite a **descrição**. A prévia mostra o nome, que é validado antes de
    habilitar o botão. Exemplo: `rsimplicio/feat/relatorio-rejeito-mensal-attrition`
@@ -155,6 +156,7 @@ para mensagens especiais, como merges.
    de mensagem: `adiciona filtro por período no relatório`.
 8. Clique em **Criar commit** ou pressione `Ctrl + Enter`. O GitPilot salva:
    `feat: adiciona filtro por período no relatório`.
+   Atalho único: **Preparar e commitar** marca os arquivos selecionados, prepara e commita sem ir a outra tela.
 9. Confira no grafo da subaba **Commits** do **Repositório** (`Ctrl + 1`): refs, hash, tipo, mensagem, autor e data relativa.
 10. Para publicar, use **Push** (`Ctrl + P`). O push nunca é automático.
 

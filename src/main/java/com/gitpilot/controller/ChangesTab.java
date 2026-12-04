@@ -59,6 +59,7 @@ public class ChangesTab {
     private final ComboBox<BranchType> commitTypeBox = new ComboBox<>();
     private final Label commitHint = new Label();
     private final Button commitButton = new Button("Criar commit");
+    private final Button commitAndStageButton = new Button("Preparar e commitar");
     private final TabPane changeTabs = new TabPane();
     private final Tab diffTab = new Tab("Diff");
 
@@ -167,8 +168,15 @@ public class ChangesTab {
         commitButton.setOnAction(e -> doCommit());
         commitButton.disableProperty().bind(workspace.busyProperty());
 
+        commitAndStageButton.getStyleClass().add("primary-button");
+        UiUtils.tooltip(commitAndStageButton,
+                "Marca os arquivos selecionados (checkbox), prepara e cria o commit numa única ação. "
+                        + "Se nada estiver marcado, commita o que já está preparado.");
+        commitAndStageButton.setOnAction(e -> commitSelected());
+        commitAndStageButton.disableProperty().bind(workspace.busyProperty());
+
         Region commitSpacer = spacer();
-        HBox commitBar = new HBox(10, authorLabel, commitSpacer, commitButton);
+        HBox commitBar = new HBox(10, authorLabel, commitSpacer, commitAndStageButton, commitButton);
         commitBar.setAlignment(Pos.CENTER_LEFT);
         commitBar.setPadding(new Insets(6, 0, 0, 0));
 
@@ -316,6 +324,10 @@ public class ChangesTab {
             return;
         }
         RepositoryStatus status = workspace.getStatus();
+        if (status != null && status.hasConflicts()) {
+            UiUtils.warn("Commit", "Há conflitos de merge não resolvidos. Resolva antes de commitar.");
+            return;
+        }
         if (status == null || status.getStagedCount() == 0) {
             UiUtils.warn("Commit", "Nenhuma alteração preparada. Faça o stage dos arquivos desejados.");
             return;
@@ -323,6 +335,37 @@ public class ChangesTab {
         workspace.runOperation("Commit",
                 () -> context.getGitService().commit(dir, message),
                 () -> messageArea.clear());
+    }
+
+    /** Stage + commit numa única ação usando os checkboxes; se nada marcado, commita o que já está preparado. */
+    private void commitSelected() {
+        File dir = dir();
+        if (dir == null) {
+            return;
+        }
+        String message = BranchType.withCommitPrefix(commitTypeBox.getValue(), messageArea.getText());
+        if (message.isEmpty()) {
+            UiUtils.warn("Commit", "Informe a descrição do commit.");
+            return;
+        }
+        RepositoryStatus status = workspace.getStatus();
+        if (status != null && status.hasConflicts()) {
+            UiUtils.warn("Commit", "Há conflitos de merge não resolvidos. Resolva antes de commitar.");
+            return;
+        }
+        List<StatusEntry> selected = selected();
+        int stagedCount = status == null ? 0 : status.getStagedCount();
+        if (selected.isEmpty() && stagedCount == 0) {
+            UiUtils.warn("Commit", "Marque arquivos ou faça o stage antes de commitar.");
+            return;
+        }
+        final List<String> pathsToStage = paths(selected);
+        workspace.runOperation("Preparar e commitar", () -> {
+            if (!pathsToStage.isEmpty()) {
+                context.getGitService().stage(dir, pathsToStage);
+            }
+            context.getGitService().commit(dir, message);
+        }, () -> messageArea.clear());
     }
 
     private void runGit(String operation, Runnable task) {
