@@ -307,6 +307,10 @@ Fase B (após sua validação da Fase A):
   - `GET /api/v1/repos/search`, `GET /api/v1/repos/{owner}/{repo}`
   - `GET /api/v1/repos/{owner}/{repo}/branches`
   - `GET /api/v1/repos/{owner}/{repo}/pulls`, `POST /api/v1/repos/{owner}/{repo}/pulls`
+  - `PATCH /api/v1/repos/{owner}/{repo}` com `{"private": false}` → tornar público
+    (inverso com `true`). Exige dono/admin e token com `write:repository` (`repository` em versões antigas);
+    organização pode responder `422` se restringir a mudança a owners. Visibilidade é propriedade
+    **do servidor**, não do Git local; confirmar explicitamente antes de expor código.
 - Tela **Gitea** + seção em Configurações; **testar conexão**; listar repositórios/branches/PRs; criar PR quando houver permissão.
 - O remoto Git continua via CLI; a API só complementa.
 - Falhas de rede mostram mensagem clara; **funções básicas não dependem da API**.
